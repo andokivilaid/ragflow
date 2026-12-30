@@ -721,7 +721,8 @@ The Riigi Teataja data source reads Estonian legislation from the official gazet
 
 **Synchronization**:
 
-- The dataset has one document for each act. A new version replaces the text of the document on its start date. Each upcoming version is a different document with the metadata `edition: upcoming`.
+- The dataset has one document for each act. A new version replaces the text of the document on its start date. Each upcoming version is a different document with the metadata `edition: upcoming`, and each of its chunks has the start date, for example `[Kehtib alates 01.02.2027]`. Filter on `edition = current` to search only the text in force.
+- The start of a new version needs a sync on or after that day. Do not pause the source, and keep the server on. Set the refresh and prune frequency to 360 minutes: the default of 5 minutes reads the complete act list too often.
 - Each sync reads the acts that changed. The first sync of each month reads all acts again, because one provision can start or end inside a version. A document with the same text gets no new chunks and no new embeddings.
 - If the act list is not complete, the sync stops and deletes nothing. If one document has an error, the log shows it, and the next syncs try it again.
 

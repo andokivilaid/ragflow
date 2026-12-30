@@ -180,11 +180,11 @@ func TestReadOnlyChanges(t *testing.T) {
 	}
 	want := map[string]string{
 		"act:1": "=====\nAS § 1 lg 1 | Pealkiri 1 | Esimene.\n=====\nAS § 2 lg 1 | Pealkiri 2 | Vana.\n=====\nAS § 3 lg 1 | Pealkiri 3 | Kaob.\n",
-		"edition:102": "=====\nAS § 2 lg 1 | Pealkiri 2 | Uus.\n" +
-			"=====\nAS § 3 | Pealkiri 3 | [Märkus: redaktsioonis, mis kehtib alates 01.01.2027, seda sätet ei ole]\n",
-		"edition:103": "=====\nAS § 4 lg 1 | Pealkiri 4 | Lisatud.\n",  // compared with 102
-		"edition:104": "=====\nAS § 3 lg 1 | Pealkiri 3 | Muudetud.\n", // compared with the edition in force
-		"edition:200": "=====\nBS § 1 lg 1 | Pealkiri 1 | Esimene.\n",  // a new act has its full text
+		"edition:102": "=====\nAS § 2 lg 1 | [Kehtib alates 01.01.2027] | Pealkiri 2 | Uus.\n" +
+			"=====\nAS § 3 | [Kehtib alates 01.01.2027] | Pealkiri 3 | [Märkus: selles redaktsioonis seda sätet ei ole]\n",
+		"edition:103": "=====\nAS § 4 lg 1 | [Kehtib alates 01.01.2028] | Pealkiri 4 | Lisatud.\n", // compared with 102
+		"edition:104": "=====\nAS § 3 lg 1 | [Ei kehti veel] | Pealkiri 3 | Muudetud.\n",           // compared with the edition in force
+		"edition:200": "=====\nBS § 1 lg 1 | [Kehtib alates 01.06.2027] | Pealkiri 1 | Esimene.\n", // a new act has its full text
 	}
 	for _, item := range items {
 		text, ok := want[item.SourceID]

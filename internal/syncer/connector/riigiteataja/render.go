@@ -47,9 +47,32 @@ func (a *act) render() (string, error) {
 	}
 	var out strings.Builder
 	for _, current := range blocks {
-		out.WriteString(sectionMark + "\n" + current.text + "\n")
+		out.WriteString(sectionMark + "\n" + a.markUpcoming(current.text) + "\n")
 	}
 	return out.String(), nil
+}
+
+// markUpcoming adds the start date to each line of an upcoming edition. An agent sees
+// the text of a chunk, but not always the metadata of its document.
+func (a *act) markUpcoming(text string) string {
+	if !a.upcoming {
+		return text
+	}
+	mark := "[Ei kehti veel]"
+	if a.validFrom != "" {
+		mark = "[Kehtib alates " + estonianDate(a.validFrom) + "]"
+	}
+	lines := strings.Split(text, "\n")
+	for i, line := range lines {
+		citation, rest, _ := strings.Cut(line, " | ")
+		lines[i] = citation + " | " + mark + " | " + rest
+	}
+	return strings.Join(lines, "\n")
+}
+
+// estonianDate changes YYYY-MM-DD to DD.MM.YYYY.
+func estonianDate(date string) string {
+	return date[8:] + "." + date[5:7] + "." + date[:4]
 }
 
 // renderChanges returns only the sections that are not the same in the previous
@@ -71,19 +94,15 @@ func (a *act) renderChanges(previous *act) (string, error) {
 	for _, section := range blocks {
 		present[section.citation] = true
 		if !old[section.text] {
-			out.WriteString(sectionMark + "\n" + section.text + "\n")
+			out.WriteString(sectionMark + "\n" + a.markUpcoming(section.text) + "\n")
 		}
-	}
-	edition := "järgmises redaktsioonis"
-	if a.validFrom != "" {
-		edition = fmt.Sprintf("redaktsioonis, mis kehtib alates %s.%s.%s,", a.validFrom[8:], a.validFrom[5:7], a.validFrom[:4])
 	}
 	for _, section := range before {
 		if present[section.citation] {
 			continue
 		}
 		present[section.citation] = true
-		out.WriteString(sectionMark + "\n" + section.title + " | [Märkus: " + edition + " seda sätet ei ole]\n")
+		out.WriteString(sectionMark + "\n" + a.markUpcoming(section.title+" | [Märkus: selles redaktsioonis seda sätet ei ole]") + "\n")
 	}
 	return out.String(), nil
 }
@@ -179,7 +198,7 @@ func remarks(current, parent *unit) []string {
 	}
 	var notes []string
 	if end := current.endsOn; end != "" && (parent == nil || parent.endsOn != end) {
-		notes = append(notes, fmt.Sprintf("kehtib kuni %s.%s.%s", end[8:], end[5:7], end[:4]))
+		notes = append(notes, "kehtib kuni "+estonianDate(end))
 	}
 	if current.startEvent != "" && (parent == nil || parent.startEvent == "") {
 		notes = append(notes, strings.Trim(current.startEvent, " -,;"))

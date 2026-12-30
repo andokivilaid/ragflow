@@ -2058,3 +2058,25 @@ func TestTaskExecutionDeadlineCapsConnectorTimeout(t *testing.T) {
 func testLockLease() ConnectorLockLease {
 	return ConnectorLockLease{ExpiresAt: time.Now().Add(connectorLockTTL)}
 }
+
+type failureReportingSession struct {
+	syncerconnector.SyncSession
+	count    int
+	messages []string
+}
+
+func (s failureReportingSession) FetchFailures() (int, []string) { return s.count, s.messages }
+
+// TestAddFetchFailures verifies that skipped source items reach the sync log.
+func TestAddFetchFailures(t *testing.T) {
+	var stats service.SyncStats
+	addFetchFailures("task", failureReportingSession{}, &stats)
+	if stats != (service.SyncStats{}) {
+		t.Fatalf("stats without failures = %+v", stats)
+	}
+	addFetchFailures("task", failureReportingSession{count: 3, messages: []string{"a: HTTP 500", "b: HTTP 404"}}, &stats)
+	want := "3 source items could not be read and were skipped:\na: HTTP 500\nb: HTTP 404\nand 1 more"
+	if stats.ErrorCount != 3 || stats.ErrorMsg != want {
+		t.Fatalf("stats = %+v", stats)
+	}
+}

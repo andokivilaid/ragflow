@@ -698,7 +698,9 @@ The Sitemap data source is used to synchronize the web pages listed in a public 
 
 Web pages are imported as documents. If **Follow PDF links** is enabled, linked PDFs are also imported.
 
-Subsequent synchronizations use the sitemap's last-modified dates to identify updates. Pages without a last-modified date are fetched only during a full synchronization; unchanged content is skipped.
+Subsequent synchronizations use the sitemap's last-modified dates to identify updates. Pages without a date, and pages that are not yet in the Dataset, are read each time. If **Follow PDF links** is enabled, every page and every linked PDF is read each time, because the date of a page does not show that a PDF changed. Content that did not change is not indexed again.
+
+If the website limits the number of requests (HTTP 429), RAGFlow waits for the time that the website states and tries again. Pages that cannot be read are counted as errors in the synchronization log.
 
 ![Sitemap connector configuration](https://raw.githubusercontent.com/infiniflow/ragflow-docs/main/images/data_source_sitemap_configuration.jpg)
 

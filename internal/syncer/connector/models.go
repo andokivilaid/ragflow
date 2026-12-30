@@ -90,6 +90,10 @@ type SyncRequest struct {
 	WindowStart   *time.Time
 	WindowEnd     time.Time
 	Resume        *SyncCheckpoint
+
+	// IsStored reports whether the dataset has a document for a source ID. It is
+	// nil when the caller does not know.
+	IsStored func(sourceID string) bool
 }
 
 // SyncBatch contains one serially processed batch.

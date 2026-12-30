@@ -148,7 +148,10 @@ func (c *SitemapConnector) OpenSync(ctx context.Context, request SyncRequest) (S
 		return nil, err
 	}
 
-	incremental := !request.FromBeginning && request.WindowStart != nil
+	// A changed PDF does not change the date of the page that links to it, so a
+	// source that follows PDF links must read every page to find its PDFs. The
+	// content fingerprint keeps unchanged files from being indexed again.
+	incremental := !request.FromBeginning && request.WindowStart != nil && !c.followPDFLinks
 	pending := make([]sitemapEntry, 0, len(entries))
 	for _, entry := range entries {
 		if incremental {
@@ -156,8 +159,12 @@ func (c *SitemapConnector) OpenSync(ctx context.Context, request SyncRequest) (S
 			// sync reads them again. Otherwise a change to such a page, or a new
 			// page without a date, is never found. The content fingerprint keeps
 			// unchanged pages from being indexed again.
-			if !entry.lastmod.IsZero() &&
-				(beforeOrAtWindowStart(entry.lastmod, request.WindowStart) || afterWindowEnd(entry.lastmod, request.WindowEnd)) {
+			//
+			// A dated page that is not stored was not readable in an earlier sync,
+			// so it is read again too.
+			outsideWindow := !entry.lastmod.IsZero() &&
+				(beforeOrAtWindowStart(entry.lastmodEnd(), request.WindowStart) || afterWindowEnd(entry.lastmod, request.WindowEnd))
+			if outsideWindow && (request.IsStored == nil || request.IsStored(sitemapSourceID(entry.loc))) {
 				continue
 			}
 		}
@@ -205,10 +212,13 @@ func (c *SitemapConnector) OpenPrune(ctx context.Context, request PruneRequest) 
 				continue
 			}
 			body, contentType, err := c.fetch(ctx, entry.loc)
-			if err != nil {
-				common.Warn("sitemap prune: failed to fetch page for PDF discovery",
-					zap.String("url", entry.loc), zap.Error(err))
+			if isSitemapPageGone(err) {
 				continue
+			}
+			if err != nil {
+				// The PDFs of this page are unknown. A snapshot without them would
+				// delete them from the dataset.
+				return nil, fmt.Errorf("sitemap prune snapshot is incomplete: failed to fetch %s for PDF discovery: %w", entry.loc, err)
 			}
 			if isPDFResponse(contentType, body) {
 				continue
@@ -266,7 +276,7 @@ func (c *SitemapConnector) listEntries(ctx context.Context) ([]sitemapEntry, err
 		}
 		body, _, err := c.fetch(ctx, sitemapURL)
 		if err != nil {
-			if depth == 0 {
+			if depth == 0 || isSitemapRateLimited(err) || ctx.Err() != nil {
 				return fmt.Errorf("failed to fetch sitemap %s: %w", sitemapURL, err)
 			}
 			common.Warn("sitemap: failed to fetch nested sitemap",
@@ -311,17 +321,18 @@ func (c *SitemapConnector) urlMatches(rawURL string) bool {
 }
 
 // buildDocument downloads one URL and converts it into a source document.
-// It returns nil when the page must be skipped (fetch error or empty content).
-func (c *SitemapConnector) buildDocument(ctx context.Context, entry sitemapEntry, parentURL string) (*SourceDocument, []string) {
+// It returns nil when the page must be skipped (empty content or an error). With
+// an error the page could not be read.
+func (c *SitemapConnector) buildDocument(ctx context.Context, entry sitemapEntry, parentURL string) (*SourceDocument, []string, error) {
 	rawURL := entry.loc
 	if err := validateSitemapURL(rawURL); err != nil {
 		common.Warn("sitemap: skipping invalid page URL", zap.String("url", rawURL), zap.Error(err))
-		return nil, nil
+		return nil, nil, err
 	}
 	body, contentType, err := c.fetch(ctx, rawURL)
 	if err != nil {
 		common.Warn("sitemap: failed to fetch page", zap.String("url", rawURL), zap.Error(err))
-		return nil, nil
+		return nil, nil, err
 	}
 
 	updatedAt := entry.lastmod
@@ -338,7 +349,7 @@ func (c *SitemapConnector) buildDocument(ctx context.Context, entry sitemapEntry
 	if isPDFResponse(contentType, body) {
 		if len(body) == 0 {
 			common.Debug("sitemap: empty PDF, skipping", zap.String("url", rawURL))
-			return nil, nil
+			return nil, nil, nil
 		}
 		blob = body
 		extension = ".pdf"
@@ -350,11 +361,11 @@ func (c *SitemapConnector) buildDocument(ctx context.Context, entry sitemapEntry
 		text, err := sitemapHTMLToMarkdown(body)
 		if err != nil {
 			common.Warn("sitemap: failed to parse page", zap.String("url", rawURL), zap.Error(err))
-			return nil, pdfLinks
+			return nil, pdfLinks, nil
 		}
 		if strings.TrimSpace(text) == "" {
 			common.Debug("sitemap: empty content, skipping", zap.String("url", rawURL))
-			return nil, pdfLinks
+			return nil, pdfLinks, nil
 		}
 		blob = []byte(text)
 		extension = ".md"
@@ -379,7 +390,7 @@ func (c *SitemapConnector) buildDocument(ctx context.Context, entry sitemapEntry
 		Metadata:           metadata,
 		Fingerprint:        contentFingerprint(blob),
 		RefreshMetadata:    true,
-	}, pdfLinks
+	}, pdfLinks, nil
 }
 
 // discoverPDFLinks returns the absolute PDF links found in an HTML page that
@@ -399,9 +410,9 @@ func (c *SitemapConnector) discoverPDFLinks(body []byte, pageURL string) []strin
 	return filtered
 }
 
-// fetchRemote downloads rawURL with SSRF protection, manual redirect handling
+// fetchRemoteOnce downloads rawURL with SSRF protection, manual redirect handling
 // that re-validates every hop, the configured User-Agent, and a hard size cap.
-func (c *SitemapConnector) fetchRemote(ctx context.Context, rawURL string) ([]byte, string, error) {
+func (c *SitemapConnector) fetchRemoteOnce(ctx context.Context, rawURL string) ([]byte, string, error) {
 	currentURL := rawURL
 	for redirects := 0; redirects <= maxSitemapRedirects; redirects++ {
 		hostname, resolvedIP, err := sitemapAssertURLSafe(currentURL)
@@ -420,7 +431,7 @@ func (c *SitemapConnector) fetchRemote(ctx context.Context, rawURL string) ([]by
 		req.Header.Set("User-Agent", c.userAgent)
 		resp, err := client.Do(req) // `#nosec` G107
 		if err != nil {
-			return nil, "", fmt.Errorf("failed to fetch URL: %w", err)
+			return nil, "", fmt.Errorf("failed to fetch URL: %w: %w", errSitemapNetwork, err)
 		}
 
 		switch resp.StatusCode {
@@ -444,13 +455,16 @@ func (c *SitemapConnector) fetchRemote(ctx context.Context, rawURL string) ([]by
 
 		if resp.StatusCode >= 400 {
 			resp.Body.Close()
-			return nil, "", fmt.Errorf("remote URL returned HTTP %d", resp.StatusCode)
+			return nil, "", &sitemapHTTPError{
+				status:     resp.StatusCode,
+				retryAfter: parseSitemapRetryAfter(resp.Header.Get("Retry-After"), time.Now()),
+			}
 		}
 		data, readErr := io.ReadAll(io.LimitReader(resp.Body, maxSitemapFileSize+1))
 		contentType := strings.ToLower(resp.Header.Get("Content-Type"))
 		resp.Body.Close()
 		if readErr != nil {
-			return nil, "", fmt.Errorf("failed to read remote content: %w", readErr)
+			return nil, "", fmt.Errorf("failed to read remote content: %w: %w", errSitemapNetwork, readErr)
 		}
 		if int64(len(data)) > maxSitemapFileSize {
 			return nil, "", fmt.Errorf("remote file exceeds the maximum allowed size of %d bytes", maxSitemapFileSize)
@@ -470,6 +484,34 @@ type sitemapSyncSession struct {
 	seen        map[string]struct{}
 	pendingPDFs []sitemapPDFLink // discovered PDFs, emitted after the sitemap pass
 	pdfIndex    int
+
+	failed     int // pages and PDFs that could not be read
+	failedURLs []string
+}
+
+// recordFailure keeps an unreadable URL for FetchFailures. It returns an error
+// when the sync must stop: the task was canceled, or the website still refuses
+// requests after all waits. The task then fails and its window does not advance.
+func (s *sitemapSyncSession) recordFailure(ctx context.Context, rawURL string, err error) error {
+	if err == nil {
+		return nil
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if isSitemapRateLimited(err) {
+		return fmt.Errorf("the website limits the number of requests, sync stopped at %s: %w", rawURL, err)
+	}
+	s.failed++
+	if len(s.failedURLs) < maxSitemapReportedFailures {
+		s.failedURLs = append(s.failedURLs, fmt.Sprintf("%s: %v", rawURL, err))
+	}
+	return nil
+}
+
+// FetchFailures reports the pages and PDFs that this session could not read.
+func (s *sitemapSyncSession) FetchFailures() (int, []string) {
+	return s.failed, s.failedURLs
 }
 
 // sitemapPDFLink is a PDF discovered inside an HTML page.
@@ -492,7 +534,10 @@ func (s *sitemapSyncSession) NextBatch(ctx context.Context) (SyncBatch, error) {
 		if !s.connector.urlMatches(entry.loc) {
 			continue
 		}
-		doc, pdfLinks := s.connector.buildDocument(ctx, entry, "")
+		doc, pdfLinks, err := s.connector.buildDocument(ctx, entry, "")
+		if err := s.recordFailure(ctx, entry.loc, err); err != nil {
+			return SyncBatch{}, err
+		}
 		for _, pdfURL := range pdfLinks {
 			if _, exists := s.seen[pdfURL]; exists {
 				continue
@@ -512,7 +557,10 @@ func (s *sitemapSyncSession) NextBatch(ctx context.Context) (SyncBatch, error) {
 			}
 			link := s.pendingPDFs[s.pdfIndex]
 			s.pdfIndex++
-			doc, _ := s.connector.buildDocument(ctx, sitemapEntry{loc: link.url}, link.parentURL)
+			doc, _, err := s.connector.buildDocument(ctx, sitemapEntry{loc: link.url}, link.parentURL)
+			if err := s.recordFailure(ctx, link.url, err); err != nil {
+				return SyncBatch{}, err
+			}
 			if doc != nil {
 				documents = append(documents, *doc)
 			}
@@ -601,6 +649,17 @@ type sitemapEntry struct {
 	loc         string
 	lastmod     time.Time
 	lastmodDate string // calendar date of <lastmod> as the sitemap wrote it
+	dateOnly    bool   // <lastmod> has no time of day (YYYY-MM-DD)
+}
+
+// lastmodEnd returns the time OpenSync compares with the window start. A date
+// without a time covers the whole day in the site's unstated time zone, and that
+// day ends last at UTC-12, 36 hours after the UTC midnight stored in lastmod.
+func (e sitemapEntry) lastmodEnd() time.Time {
+	if e.dateOnly {
+		return e.lastmod.Add(36 * time.Hour)
+	}
+	return e.lastmod
 }
 
 // sitemapDocument is a parsed sitemap or sitemap index.
@@ -652,6 +711,7 @@ func parseSitemapXML(data []byte) (*sitemapDocument, error) {
 				loc:         loc,
 				lastmod:     parseSitemapLastmod(item.Lastmod),
 				lastmodDate: sitemapDate(item.Lastmod),
+				dateOnly:    len(strings.TrimSpace(item.Lastmod)) == len(time.DateOnly),
 			})
 		}
 	default:
@@ -752,12 +812,15 @@ func sitemapHTMLToMarkdown(body []byte) (string, error) {
 
 // extractPDFLinks returns absolute <a href> links whose path ends in .pdf
 // (query strings and fragments are ignored, so "/manual.pdf?download=1" counts).
+// Relative links are resolved against <base href> when the page has one, as a
+// browser does.
 func extractPDFLinks(body []byte, pageURL string) []string {
 	base, err := url.Parse(pageURL)
 	if err != nil {
 		return nil
 	}
 	var links []string
+	baseSeen := false
 	tokenizer := html.NewTokenizer(bytes.NewReader(body))
 	for {
 		switch tokenizer.Next() {
@@ -765,6 +828,18 @@ func extractPDFLinks(body []byte, pageURL string) []string {
 			return links
 		case html.StartTagToken, html.SelfClosingTagToken:
 			token := tokenizer.Token()
+			if token.Data == "base" && !baseSeen {
+				for _, attr := range token.Attr {
+					if attr.Key != "href" {
+						continue
+					}
+					// Only the first <base> with an href counts.
+					baseSeen = true
+					if resolved, err := base.Parse(strings.TrimSpace(attr.Val)); err == nil && resolved.Host != "" {
+						base = resolved
+					}
+				}
+			}
 			if token.Data != "a" {
 				continue
 			}

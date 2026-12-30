@@ -26,6 +26,7 @@ import (
 	"ragflow/internal/dao"
 	"ragflow/internal/service"
 	syncerconnector "ragflow/internal/syncer/connector"
+	"strings"
 	"time"
 
 	"go.uber.org/zap"
@@ -181,6 +182,7 @@ func (r *SyncRunner) Run(ctx context.Context, taskContext dao.SyncTaskContext, c
 	if err := checkTaskCanceled(r.taskDAO, ctx, taskContext.Task.ID); err != nil {
 		return "", err
 	}
+	addFetchFailures(taskContext.Task.ID, session, &stats)
 	nextTaskID, err := r.taskService.CompleteSync(ctx, taskContext, checkpointState.WindowEnd, stats)
 	if err != nil {
 		recordTaskEvent(taskContext.Task.ID, dao.EventTypeMessage, "sync", "[ERROR] Could not save sync completion")
@@ -195,6 +197,25 @@ func (r *SyncRunner) Run(ctx context.Context, taskContext dao.SyncTaskContext, c
 	return nextTaskID, nil
 }
 
+// addFetchFailures puts the items that the source could not read in the sync
+// log, so that a sync with gaps does not look complete.
+func addFetchFailures(taskID string, session syncerconnector.SyncSession, stats *service.SyncStats) {
+	reporter, ok := session.(syncerconnector.FetchFailureReporter)
+	if !ok {
+		return
+	}
+	count, messages := reporter.FetchFailures()
+	if count == 0 {
+		return
+	}
+	message := fmt.Sprintf("%d source items could not be read and were skipped:\n%s", count, strings.Join(messages, "\n"))
+	if count > len(messages) {
+		message += fmt.Sprintf("\nand %d more", count-len(messages))
+	}
+	recordTaskEvent(taskID, dao.EventTypeMessage, "sync", "[WARN] "+message)
+	stats.Add(service.SyncStats{ErrorCount: int64(count), ErrorMsg: message})
+}
+
 func (r *SyncRunner) openSyncSession(ctx context.Context, taskContext dao.SyncTaskContext, sourceType string, fingerprints map[string]string, checkpointState *syncerconnector.SyncCheckpointState, connector syncerconnector.Connector) (syncerconnector.SyncSession, error) {
 	session, err := connector.OpenSync(ctx, syncerconnector.SyncRequest{
 		TaskID:        taskContext.Task.ID,
@@ -206,6 +227,12 @@ func (r *SyncRunner) openSyncSession(ctx context.Context, taskContext dao.SyncTa
 		WindowStart:   checkpointState.WindowStart,
 		WindowEnd:     checkpointState.WindowEnd,
 		Resume:        checkpointState.Checkpoint,
+		IsStored: func(sourceID string) bool {
+			legacyID, newID := service.SyncDocumentIDs(taskContext.Knowledgebase.ID, taskContext.Connector.ID, sourceID)
+			_, legacy := fingerprints[legacyID]
+			_, current := fingerprints[newID]
+			return legacy || current
+		},
 	})
 	if err != nil {
 		if errors.Is(err, syncerconnector.ErrSyncResumeInvalid) && checkpointState.RestartCount < r.config.MaxAnchorRestartCount {

@@ -176,14 +176,16 @@ func TestSitemapConnectorFullSync(t *testing.T) {
 func TestSitemapConnectorIncrementalSync(t *testing.T) {
 	connector := newSitemapTestConnector(t, map[string]any{}, defaultSitemapFixture())
 
-	start := mustTime(t, "2026-01-02T00:00:00Z")
+	// At 12:00 UTC on 2026-01-02, 2026-01-01 has ended in every time zone but
+	// 2026-01-02 has not: old falls before the window and brochure.pdf does not.
+	start := mustTime(t, "2026-01-02T12:00:00Z")
 	session, err := connector.OpenSync(t.Context(), SyncRequest{WindowStart: &start, WindowEnd: mustTime(t, "2026-01-04T00:00:00Z")})
 	if err != nil {
 		t.Fatalf("OpenSync failed: %v", err)
 	}
 	_, documents := drainSitemapSession(t, session)
 
-	want := []string{"https://example.com/new", "https://example.com/undated"}
+	want := []string{"https://example.com/new", "https://example.com/undated", "https://example.com/brochure.pdf"}
 	if got := sitemapDocIDs(documents); strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("incremental documents = %v, want %v", got, want)
 	}

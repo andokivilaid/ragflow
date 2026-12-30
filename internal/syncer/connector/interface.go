@@ -31,6 +31,13 @@ type SyncSession interface {
 	Close() error
 }
 
+// FetchFailureReporter is an optional SyncSession capability: it reports the
+// source items that the session could not read and therefore skipped.
+type FetchFailureReporter interface {
+	// FetchFailures returns the number of items and a message for the first ones.
+	FetchFailures() (int, []string)
+}
+
 // Fetcher lazily downloads a source document body.
 type Fetcher interface {
 	// Fetch downloads a delayed source document body.

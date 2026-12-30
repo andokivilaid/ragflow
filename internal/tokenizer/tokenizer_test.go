@@ -420,6 +420,72 @@ func TestTokenize_SlovakCzechFoldDiacriticsAndSkipStemming(t *testing.T) {
 	}
 }
 
+func TestTokenize_EstonianBaseFormsAndCompoundParts(t *testing.T) {
+	restore := saveEngineType()
+	defer restore()
+	SetEngineType("")
+
+	if err := Init(&PoolConfig{
+		DictPath:       "",
+		MinSize:        1,
+		MaxSize:        1,
+		IdleTimeout:    5 * time.Second,
+		AcquireTimeout: 5 * time.Second,
+	}); err != nil {
+		t.Fatalf("Failed to initialize pool: %v", err)
+	}
+	defer Close()
+
+	tests := []struct {
+		name  string
+		input string
+		want  string
+		fine  string
+	}{
+		{"stem changes inside the word", "lepingu lepingust seaduse palgi", "leping leping seadus palk", "leping leping seadus palk"},
+		{"verb forms", "makstakse maksis kohaldatava sätestatud", "maksma maksma kohaldama sätestama", "maksma maksma kohaldama sätestama"},
+		{"ambiguous word forms", "kahju lõike nõude vähemalt", "kahju lõige nõue vähemalt", "kahju lõige nõue vähemalt"},
+		{"word form that the table does not have", "kahjudest summadest", "kahju summa", "kahju summa"},
+		{"compounds", "Võlaõigusseaduse kindlustusandjale ehitusloa", "võlaõigusseadus kindlustusandja ehitusluba", "võlg õigus seadus kindlustus andja ehitus luba"},
+		{"section numbers", "§ 53 lg 4 p 2", "53 lg 4 p 2", "53 lg 4 p 2"},
+		{"superscript is not a digit of the number", "§ 6¹ § 61 § 131¹²", "6¹ 61 131¹²", "6¹ 61 131¹²"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := New("Estonian").Tokenize(tt.input)
+			if err != nil {
+				t.Fatalf("Tokenize(%q) unexpected error: %v", tt.input, err)
+			}
+			if got != tt.want {
+				t.Errorf("Tokenize(%q) = %q, want %q", tt.input, got, tt.want)
+			}
+			fine, err := New("Estonian").FineGrainedTokenize(got)
+			if err != nil {
+				t.Fatalf("FineGrainedTokenize(%q) unexpected error: %v", got, err)
+			}
+			if fine != tt.fine {
+				t.Errorf("FineGrainedTokenize(%q) = %q, want %q", got, fine, tt.fine)
+			}
+		})
+	}
+
+	// The pool has one instance: the next language must not keep the Estonian state.
+	eng, err := Tokenize("running")
+	if err != nil {
+		t.Fatalf("Tokenize(default) unexpected error: %v", err)
+	}
+	if eng == "running" {
+		t.Errorf("Tokenize(default, \"running\") = %q, want a stemmed form", eng)
+	}
+	skName, err := New("Slovak").Tokenize("lepingu")
+	if err != nil {
+		t.Fatalf("Tokenize(Slovak) unexpected error: %v", err)
+	}
+	if skName != "lepingu" {
+		t.Errorf("Tokenize(Slovak, \"lepingu\") = %q, want it unchanged", skName)
+	}
+}
+
 func TestTokenize_RussianFoldsCyrillicBeforeStemming(t *testing.T) {
 	restore := saveEngineType()
 	defer restore()

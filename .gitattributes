@@ -7,3 +7,6 @@ docker/entrypoint.sh text eol=lf executable
 # were previously corrupted by the mixed-line-ending / end-of-file fixers.
 *.msg binary
 
+
+# The lexicon of the Estonian analyzer.
+*.dct binary

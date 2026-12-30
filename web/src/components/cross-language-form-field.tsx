@@ -41,6 +41,7 @@ export const Languages = [
   'Dutch',
   'Slovak',
   'Czech',
+  'Estonian',
 ];
 
 export function useCrossLanguageOptions() {

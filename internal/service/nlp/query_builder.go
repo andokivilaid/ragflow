@@ -247,6 +247,10 @@ func (qb *QueryBuilder) NeedFineGrainedTokenize(tk string) bool {
 // language ("" = English) the query is tokenized with, so query tokens match
 // index tokens.
 func (qb *QueryBuilder) Question(txt string, tbl string, minMatch float64, language string) (*types.MatchTextExpr, []string) {
+	if isEstonian(language) {
+		return qb.questionEstonian(txt, language)
+	}
+
 	// originalQuery stores the original input text for later use in query expression.
 	originalQuery := txt
 

@@ -19,6 +19,7 @@
 
 #include "string_utils.h"
 #include "rag_analyzer.h"
+#include "estonian_morphology.h"
 #include "re2/re2.h"
 
 #include <cassert>
@@ -750,6 +751,7 @@ void RAGAnalyzer::InitStemmer(Language language) {
     use_lemmatizer_ = (language == STEM_LANG_ENGLISH);
     use_stemmer_ = true;
     fold_diacritics_ = false;
+    estonian_ = false;
 }
 
 void RAGAnalyzer::SetLanguage(const std::string &language) {
@@ -763,6 +765,17 @@ void RAGAnalyzer::SetLanguage(const std::string &language) {
     // are disabled, matching Infinity's RAG analyzer.
     if (lang_key == "slovak" || lang_key == "czech") {
         fold_diacritics_ = true;
+        use_stemmer_ = false;
+        use_lemmatizer_ = false;
+        estonian_ = false;
+        return;
+    }
+
+    // Estonian needs a dictionary: stems change inside the word and compounds
+    // are written as one word. See estonian_morphology.h.
+    if (lang_key == "estonian") {
+        estonian_ = true;
+        fold_diacritics_ = false;
         use_stemmer_ = false;
         use_lemmatizer_ = false;
         return;
@@ -1493,6 +1506,9 @@ void RAGAnalyzer::MergeWithPosition(const std::vector<std::string> &tokens,
 }
 
 std::string RAGAnalyzer::StemWord(const std::string &word) const {
+    if (estonian_) {
+        return estonian::Lemma(word);
+    }
     std::string lemma = word;
     if (use_lemmatizer_) {
         // English only. WordNet and the English stemmer know ASCII words: on
@@ -1920,6 +1936,11 @@ std::string RAGAnalyzer::Tokenize(const std::string &line) {
 
     // std::vector<std::string> normalize_res;
     // EnglishNormalize(res, normalize_res);
+    if (estonian_) {
+        // No Merge: it joins neighbours that the Chinese dictionary knows as one term.
+        estonian::AttachSuperscripts(res, nullptr);
+        return Join(res, 0);
+    }
     std::string r = Join(res, 0);
     std::string ret = Merge(r);
     return ret;
@@ -2083,6 +2104,11 @@ std::pair<std::vector<std::string>, std::vector<std::pair<unsigned, unsigned>>> 
     // std::vector<std::string> normalize_tokens;
     // std::vector<std::pair<unsigned, unsigned>> normalize_positions;
     // EnglishNormalizeWithPosition(tokens, positions, normalize_tokens, normalize_positions);
+
+    if (estonian_) {
+        estonian::AttachSuperscripts(tokens, &positions);
+        return {std::move(tokens), std::move(positions)};
+    }
 
     // Apply MergeWithPosition to match Tokenize behavior
     std::vector<std::string> merged_tokens;
@@ -2370,6 +2396,19 @@ void RAGAnalyzer::FineGrainedTokenizeWithPosition(const std::string &tokens_str,
     std::vector<std::string> tks;
     Split(tokens_str, blank_pattern_, tks);
 
+    if (estonian_) {
+        for (std::size_t i = 0; i < tks.size(); ++i) {
+            std::vector<std::string> parts;
+            estonian::CompoundParts(tks[i], parts);
+            for (std::string &part : parts) {
+                // The parts are base forms, so each one keeps the position of the word.
+                fine_tokens.push_back(std::move(part));
+                fine_positions.push_back(positions[i]);
+            }
+        }
+        return;
+    }
+
     std::size_t zh_num = 0;
     for (auto &token : tks) {
         int len = UTF8Length(token);
@@ -2482,6 +2521,12 @@ void RAGAnalyzer::FineGrainedTokenizeWithPosition(const std::string &tokens_str,
 void RAGAnalyzer::FineGrainedTokenize(const std::string &tokens, std::vector<std::string> &result) {
     std::vector<std::string> tks;
     Split(tokens, blank_pattern_, tks);
+    if (estonian_) {
+        for (const auto &token : tks) {
+            estonian::CompoundParts(token, result);
+        }
+        return;
+    }
     std::vector<std::string> res;
     std::size_t zh_num = 0;
     for (auto &token : tks) {

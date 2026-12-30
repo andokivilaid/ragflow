@@ -88,6 +88,7 @@ export default {
       dutch: 'الهولندية',
       slovak: 'السلوفاكية',
       czech: 'التشيكية',
+      estonian: 'الإستونية',
       readOnly: 'للقراءة فقط',
       viewMore: 'عرض المزيد',
       viewLess: 'عرض أقل',

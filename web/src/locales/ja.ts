@@ -87,6 +87,7 @@ export default {
       dutch: 'オランダ語',
       slovak: 'スロバキア語',
       czech: 'チェコ語',
+      estonian: 'エストニア語',
       viewMore: 'もっと見る',
       viewLess: '表示を減らす',
       clear: 'クリア',
@@ -3701,6 +3702,7 @@ export default {
       dutch: 'オランダ語',
       slovak: 'スロバキア語',
       czech: 'チェコ語',
+      estonian: 'エストニア語',
     },
 
     admin: {

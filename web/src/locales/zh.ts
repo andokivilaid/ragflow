@@ -3901,6 +3901,7 @@ Tokenizer 会根据所选方式将内容存储为对应的数据结构。`,
       dutch: '荷兰语',
       slovak: '斯洛伐克语',
       czech: '捷克语',
+      estonian: '爱沙尼亚语',
     },
     pagination: {
       total: '总共 {{total}} 条',

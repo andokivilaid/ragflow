@@ -51,6 +51,7 @@ export default {
       dutch: 'Nederlands',
       slovak: 'Slovenčina',
       czech: 'Čeština',
+      estonian: 'Eesti',
       language: '언어',
       languageMessage: '언어를 입력해 주세요',
       languagePlaceholder: '언어를 선택하세요',
@@ -4297,6 +4298,7 @@ Important structured information may include: names, dates, locations, events, k
       dutch: '네덜란드어',
       slovak: '슬로바키아어',
       czech: '체코어',
+      estonian: '에스토니아어',
     },
     pagination: {
       total: '총 {{total}}개',

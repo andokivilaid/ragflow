@@ -34,6 +34,7 @@ export const LanguageList = [
   'Dutch',
   'Slovak',
   'Czech',
+  'Estonian',
 ];
 export const LanguageMap = {
   English: 'English',
@@ -55,6 +56,7 @@ export const LanguageMap = {
   Dutch: 'Nederlands',
   Slovak: 'Slovenčina',
   Czech: 'Čeština',
+  Estonian: 'Eesti',
 };
 
 export enum LanguageAbbreviation {
@@ -131,6 +133,7 @@ export const LanguageTranslationMap = {
   Dutch: 'nl',
   Slovak: 'sk',
   Czech: 'cs',
+  Estonian: 'et',
 };
 
 export enum FileMimeType {

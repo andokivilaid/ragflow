@@ -106,7 +106,8 @@ func (a *Analyzer) SetEnablePosition(enablePosition bool) {
 
 // SetLanguage configures the Snowball stemmer for the given language (e.g. "English", "Dutch").
 // Diacritic-folding languages ("Slovak", "Czech") disable stemming and
-// lemmatization instead; other unmapped languages keep the previous stemmer.
+// lemmatization instead; "Estonian" uses the Vabamorf analyzer, which gives the
+// base form of each word and the parts of compounds; other unmapped languages keep the previous stemmer.
 func (a *Analyzer) SetLanguage(language string) {
 	if a.handle == nil {
 		return

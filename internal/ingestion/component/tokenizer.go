@@ -964,7 +964,7 @@ func declaredTitleTokens(chunks []schema.ChunkDoc) []string {
 // matching the upstream tokenize_chunks() step.
 //
 // language selects the analyzer language (Snowball stemmer, or diacritics
-// folding without stemming for Slovak/Czech), matching
+// folding without stemming for Slovak/Czech, or Vabamorf for Estonian), matching
 // rag_tokenizer.tokenizer.set_language(language) call inside tokenize().
 func tokenizeChunks(chunks []schema.ChunkDoc, titleStem string, language string) error {
 	tok := tokenizer.New(language)

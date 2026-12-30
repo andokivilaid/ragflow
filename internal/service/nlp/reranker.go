@@ -312,10 +312,10 @@ func HybridSimilarity(
 
 // TokenSimilarity calculates token-based similarity
 func TokenSimilarity(atks []string, btkss [][]string, qb *QueryBuilder, language string) []float64 {
-	atksDict, atksKeyOrder := tokensToDict(atks, qb, language)
+	atksDict, atksKeyOrder := tokensToDict(withCompoundParts(atks, language), qb, language)
 	btkssDicts := make([]map[string]float64, len(btkss))
 	for i, btks := range btkss {
-		btkssDicts[i], _ = tokensToDict(btks, qb, language)
+		btkssDicts[i], _ = tokensToDict(withCompoundParts(btks, language), qb, language)
 	}
 
 	similarities := make([]float64, len(btkssDicts))

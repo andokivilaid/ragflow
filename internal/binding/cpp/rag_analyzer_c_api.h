@@ -40,7 +40,8 @@ void RAGAnalyzer_SetFineGrained(RAGAnalyzerHandle handle, bool fine_grained);
 // Set enable position tracking
 void RAGAnalyzer_SetEnablePosition(RAGAnalyzerHandle handle, bool enable_position);
 
-// Set the language for stemming (e.g. "English", "Dutch", "German")
+// Set the language for stemming (e.g. "English", "Dutch", "German") or for the
+// base forms of "Estonian"
 void RAGAnalyzer_SetLanguage(RAGAnalyzerHandle handle, const char* language);
 
 // Analyze text and call callback for each token

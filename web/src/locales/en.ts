@@ -52,6 +52,7 @@ export default {
       dutch: 'Dutch',
       slovak: 'Slovak',
       czech: 'Czech',
+      estonian: 'Estonian',
       language: 'Language',
       languageMessage: 'Please input your language!',
       languagePlaceholder: 'select your language',
@@ -4471,6 +4472,7 @@ Important structured information may include: names, dates, locations, events, k
       dutch: 'Dutch',
       slovak: 'Slovak',
       czech: 'Czech',
+      estonian: 'Estonian',
     },
     pagination: {
       total: 'Total {{total}}',

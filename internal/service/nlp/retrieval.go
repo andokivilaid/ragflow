@@ -91,7 +91,8 @@ type RetrievalRequest struct {
 	// then uses the engine's kNN score directly instead of re-scoring tokens.
 	VectorOnly bool
 	// Language is the dataset language ("" = English); diacritic-folding
-	// languages (Slovak, Czech) fold the query so its tokens match index tokens.
+	// languages (Slovak, Czech) fold the query so its tokens match index tokens,
+	// and Estonian changes its words to their base forms.
 	Language string
 }
 

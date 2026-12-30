@@ -144,6 +144,10 @@ void test_long_tokens() {
         {"English", ascii, std::string(20000, 'a'), false},
         {"English", accented, "", false},
         {"English", truncated, "", true},
+        {"Estonian", ascii, std::string(20000, 'a'), false},
+        {"Estonian", accented, "", false},
+        {"Estonian", truncated, "", true},
+        {"Estonian", "Sõidukijuhile makstakse kindlustusmaksed", "sõidukijuht maksma kindlustusmakse", false},
     };
     for (const auto& c : cases) {
         RAGAnalyzer_SetLanguage(handle, c.language);

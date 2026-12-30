@@ -171,6 +171,7 @@ public:
     bool use_lemmatizer_{true};
 
     bool use_stemmer_{true}; // Disabled for languages without a Snowball stemmer (Slovak, Czech)
+    bool estonian_{false}; // Words go through Vabamorf instead of the stemmer and the lemmatizer
 
     bool fold_diacritics_{false}; // Fold Latin diacritics to ASCII before tokenization (Slovak, Czech)
 

@@ -50,6 +50,7 @@ export default {
       dutch: 'Felemenkçe',
       slovak: 'Slovakça',
       czech: 'Çekçe',
+      estonian: 'Estonca',
       language: 'Dil',
       languageMessage: 'Lütfen dilinizi girin!',
       languagePlaceholder: 'Dilinizi seçin',
@@ -4261,6 +4262,7 @@ Temel Talimatlar:
       dutch: 'Felemenkçe',
       slovak: 'Slovakça',
       czech: 'Çekçe',
+      estonian: 'Estonca',
     },
     pagination: {
       total: 'Toplam {{total}}',

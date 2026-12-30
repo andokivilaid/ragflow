@@ -153,6 +153,44 @@ file(GLOB_RECURSE
         darts/*.h
 )
 
+# Vabamorf, the Estonian morphological analyzer. Upstream code from before
+# C++17 ("register", checks of "this"), so it has its own flags.
+file(GLOB
+        vabamorf_src
+        CONFIGURE_DEPENDS
+        vabamorf/*.cpp
+        vabamorf/*.h
+        vabamorf/lib/etana/*.cpp
+        vabamorf/lib/etana/*.h
+        vabamorf/lib/fsc/*.cpp
+        vabamorf/lib/fsc/*.h
+)
+add_library(vabamorf OBJECT
+        ${vabamorf_src}
+        estonian_morphology.cpp
+        estonian_morphology.h
+        estonian_lemma_choices.inc
+        estonian_lemma_preferences.inc
+)
+set_target_properties(vabamorf PROPERTIES
+        CXX_STANDARD 14
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS ON
+        POSITION_INDEPENDENT_CODE ON
+)
+target_include_directories(vabamorf PRIVATE "${CMAKE_SOURCE_DIR}")
+target_compile_options(vabamorf PRIVATE -w -fno-delete-null-pointer-checks)
+# Without FSNONEW, Vabamorf replaces operator new and delete of the full program.
+target_compile_definitions(vabamorf PRIVATE FSNONEW)
+if(NOT WIN32)
+    target_compile_definitions(vabamorf PRIVATE UNIX)
+endif()
+set_source_files_properties(estonian_morphology.cpp PROPERTIES
+        COMPILE_OPTIONS "-std=gnu++17;-Wno-register")
+set_source_files_properties(vabamorf/embedded_lexicon.cpp PROPERTIES
+        COMPILE_DEFINITIONS "VABAMORF_LEXICON_PATH=\"${CMAKE_SOURCE_DIR}/vabamorf/et.dct\""
+        OBJECT_DEPENDS "${CMAKE_SOURCE_DIR}/vabamorf/et.dct")
+
 file(GLOB
         main_src
         CONFIGURE_DEPENDS
@@ -183,7 +221,8 @@ add_executable(rag_tokenizer
         ${opencc_src}
         ${util_src}
         ${darts_src}
-        ${re2_src})
+        ${re2_src}
+        $<TARGET_OBJECTS:vabamorf>)
 
 target_link_libraries(rag_tokenizer ${RAGFLOW_LINK_LIBS} ${PCRE2_LIB})
 target_include_directories(rag_tokenizer PUBLIC "${CMAKE_SOURCE_DIR}")
@@ -232,6 +271,7 @@ add_library(rag_tokenizer_c_api ${RAG_TOKENIZER_LIB_TYPE}
         ${util_src}
         ${darts_src}
         ${re2_src}
+        $<TARGET_OBJECTS:vabamorf>
 )
 
 target_link_libraries(rag_tokenizer_c_api ${RAGFLOW_LINK_LIBS} ${PCRE2_LIB})

@@ -935,9 +935,19 @@ func TestSearchKeepsRankFeatureOutOfKNNFilter(t *testing.T) {
 	if strings.Contains(string(filterJSON), "rank_feature") {
 		t.Fatalf("knn.filter carries rank_feature clauses: %s", filterJSON)
 	}
-	// The snapshot must still be the scope + lexical predicate, not an empty one.
-	if !strings.Contains(string(filterJSON), "query_string") {
-		t.Fatalf("knn.filter lost the lexical predicate: %s", filterJSON)
+	// The text match scores the lexical leg only. In knn.filter it would drop
+	// semantic hits that share too few keywords with the question.
+	if !strings.Contains(string(queryJSON), "query_string") {
+		t.Fatalf("scored query lost the lexical predicate: %s", queryJSON)
+	}
+	if strings.Contains(string(filterJSON), "query_string") {
+		t.Fatalf("knn.filter carries the lexical predicate: %s", filterJSON)
+	}
+	// The dataset scope must stay in the filter.
+	for _, field := range []string{"kb_id", "available_int"} {
+		if !strings.Contains(string(filterJSON), field) {
+			t.Fatalf("knn.filter lost %s: %s", field, filterJSON)
+		}
 	}
 }
 

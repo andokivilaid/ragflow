@@ -171,7 +171,8 @@ func TestSitemapConnectorFullSync(t *testing.T) {
 	}
 }
 
-// TestSitemapConnectorIncrementalSync verifies <lastmod> window filtering.
+// TestSitemapConnectorIncrementalSync verifies <lastmod> window filtering, and
+// that pages without a date are read in every sync.
 func TestSitemapConnectorIncrementalSync(t *testing.T) {
 	connector := newSitemapTestConnector(t, map[string]any{}, defaultSitemapFixture())
 
@@ -182,7 +183,7 @@ func TestSitemapConnectorIncrementalSync(t *testing.T) {
 	}
 	_, documents := drainSitemapSession(t, session)
 
-	want := []string{"https://example.com/new"}
+	want := []string{"https://example.com/new", "https://example.com/undated"}
 	if got := sitemapDocIDs(documents); strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("incremental documents = %v, want %v", got, want)
 	}

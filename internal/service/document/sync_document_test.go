@@ -543,3 +543,39 @@ func TestSyncDocumentParseContextUsesConnectorIdentity(t *testing.T) {
 		t.Fatalf("parse context tenant id = %q, want connector-tenant", got)
 	}
 }
+
+type refreshMetadataEngine struct {
+	*metadataDocEngine
+	updates int
+}
+
+func (e *refreshMetadataEngine) UpdateMetadata(_ context.Context, docID, _ string, meta map[string]interface{}, _ string) error {
+	e.updates++
+	e.records[docID] = meta
+	return nil
+}
+
+// TestRefreshSyncMetadata verifies that only changed metadata is written, and
+// that a value the source does not supply is kept.
+func TestRefreshSyncMetadata(t *testing.T) {
+	svc, _, _, input := setupSyncDocumentTest(t, true)
+	engine := &refreshMetadataEngine{metadataDocEngine: newMetadataDocEngine(
+		map[string]map[string]interface{}{input.DocumentID: {"url": "https://example.com/a", "reviewed_by": "Mari"}},
+		map[string]string{input.DocumentID: "kb-sync"})}
+	svc.docEngine = engine
+	svc.metadataSvc = service.NewMetadataServiceForTest(dao.NewKnowledgebaseDAO(), engine)
+
+	metadata := map[string]any{"url": "https://example.com/a", "title": "One, two; three", "keywords": []string{"a", "b"}}
+	for range 2 {
+		if err := svc.RefreshSyncMetadata(t.Context(), input.DocumentID, metadata); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if engine.updates != 1 {
+		t.Fatalf("metadata writes = %d, want 1", engine.updates)
+	}
+	stored := engine.records[input.DocumentID]
+	if stored["title"] != "One, two; three" || stored["reviewed_by"] != "Mari" || len(stored) != 4 {
+		t.Fatalf("stored metadata = %v", stored)
+	}
+}

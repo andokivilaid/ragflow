@@ -152,12 +152,12 @@ func (c *SitemapConnector) OpenSync(ctx context.Context, request SyncRequest) (S
 	pending := make([]sitemapEntry, 0, len(entries))
 	for _, entry := range entries {
 		if incremental {
-			// Pages without <lastmod> cannot be attributed to a window; they are
-			// only picked up by a full sync, exactly like the Python connector.
-			if entry.lastmod.IsZero() {
-				continue
-			}
-			if beforeOrAtWindowStart(entry.lastmod, request.WindowStart) || afterWindowEnd(entry.lastmod, request.WindowEnd) {
+			// Pages without <lastmod> cannot be attributed to a window, so every
+			// sync reads them again. Otherwise a change to such a page, or a new
+			// page without a date, is never found. The content fingerprint keeps
+			// unchanged pages from being indexed again.
+			if !entry.lastmod.IsZero() &&
+				(beforeOrAtWindowStart(entry.lastmod, request.WindowStart) || afterWindowEnd(entry.lastmod, request.WindowEnd)) {
 				continue
 			}
 		}
@@ -312,7 +312,8 @@ func (c *SitemapConnector) urlMatches(rawURL string) bool {
 
 // buildDocument downloads one URL and converts it into a source document.
 // It returns nil when the page must be skipped (fetch error or empty content).
-func (c *SitemapConnector) buildDocument(ctx context.Context, rawURL string, lastmod time.Time, parentURL string) (*SourceDocument, []string) {
+func (c *SitemapConnector) buildDocument(ctx context.Context, entry sitemapEntry, parentURL string) (*SourceDocument, []string) {
+	rawURL := entry.loc
 	if err := validateSitemapURL(rawURL); err != nil {
 		common.Warn("sitemap: skipping invalid page URL", zap.String("url", rawURL), zap.Error(err))
 		return nil, nil
@@ -323,7 +324,7 @@ func (c *SitemapConnector) buildDocument(ctx context.Context, rawURL string, las
 		return nil, nil
 	}
 
-	updatedAt := lastmod
+	updatedAt := entry.lastmod
 	if updatedAt.IsZero() {
 		updatedAt = time.Now().UTC()
 	}
@@ -332,6 +333,7 @@ func (c *SitemapConnector) buildDocument(ctx context.Context, rawURL string, las
 		blob      []byte
 		extension string
 		pdfLinks  []string
+		metadata  map[string]any
 	)
 	if isPDFResponse(contentType, body) {
 		if len(body) == 0 {
@@ -340,6 +342,7 @@ func (c *SitemapConnector) buildDocument(ctx context.Context, rawURL string, las
 		}
 		blob = body
 		extension = ".pdf"
+		metadata = map[string]any{"page_type": "pdf"}
 	} else {
 		if c.followPDFLinks {
 			pdfLinks = c.discoverPDFLinks(body, rawURL)
@@ -355,11 +358,13 @@ func (c *SitemapConnector) buildDocument(ctx context.Context, rawURL string, las
 		}
 		blob = []byte(text)
 		extension = ".md"
+		metadata = sitemapPageMetadata(body, rawURL)
 	}
 
-	metadata := map[string]any{
-		"sitemap_url": c.sitemapURL,
-		"url":         rawURL,
+	metadata["sitemap_url"] = c.sitemapURL
+	metadata["url"] = rawURL
+	if _, stated := metadata["modified_at"]; !stated && entry.lastmodDate != "" {
+		metadata["modified_at"] = entry.lastmodDate
 	}
 	if parentURL != "" {
 		metadata["parent_url"] = parentURL
@@ -373,6 +378,7 @@ func (c *SitemapConnector) buildDocument(ctx context.Context, rawURL string, las
 		SizeBytes:          int64(len(blob)),
 		Metadata:           metadata,
 		Fingerprint:        contentFingerprint(blob),
+		RefreshMetadata:    true,
 	}, pdfLinks
 }
 
@@ -486,7 +492,7 @@ func (s *sitemapSyncSession) NextBatch(ctx context.Context) (SyncBatch, error) {
 		if !s.connector.urlMatches(entry.loc) {
 			continue
 		}
-		doc, pdfLinks := s.connector.buildDocument(ctx, entry.loc, entry.lastmod, "")
+		doc, pdfLinks := s.connector.buildDocument(ctx, entry, "")
 		for _, pdfURL := range pdfLinks {
 			if _, exists := s.seen[pdfURL]; exists {
 				continue
@@ -506,7 +512,7 @@ func (s *sitemapSyncSession) NextBatch(ctx context.Context) (SyncBatch, error) {
 			}
 			link := s.pendingPDFs[s.pdfIndex]
 			s.pdfIndex++
-			doc, _ := s.connector.buildDocument(ctx, link.url, time.Time{}, link.parentURL)
+			doc, _ := s.connector.buildDocument(ctx, sitemapEntry{loc: link.url}, link.parentURL)
 			if doc != nil {
 				documents = append(documents, *doc)
 			}
@@ -592,8 +598,9 @@ func (s *sitemapPruneSession) Close() error {
 
 // sitemapEntry is one <url> element of a urlset.
 type sitemapEntry struct {
-	loc     string
-	lastmod time.Time
+	loc         string
+	lastmod     time.Time
+	lastmodDate string // calendar date of <lastmod> as the sitemap wrote it
 }
 
 // sitemapDocument is a parsed sitemap or sitemap index.
@@ -641,7 +648,11 @@ func parseSitemapXML(data []byte) (*sitemapDocument, error) {
 			if loc == "" {
 				continue
 			}
-			document.entries = append(document.entries, sitemapEntry{loc: loc, lastmod: parseSitemapLastmod(item.Lastmod)})
+			document.entries = append(document.entries, sitemapEntry{
+				loc:         loc,
+				lastmod:     parseSitemapLastmod(item.Lastmod),
+				lastmodDate: sitemapDate(item.Lastmod),
+			})
 		}
 	default:
 		return nil, fmt.Errorf("unexpected root element <%s>", root.XMLName.Local)

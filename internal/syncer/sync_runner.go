@@ -447,6 +447,12 @@ func (r *SyncRunner) processDocument(ctx context.Context, taskContext dao.SyncTa
 	}
 	docID = resolved.DocID
 	if sourceDocument.Fingerprint != "" && resolved.StoredFingerprint == sourceDocument.Fingerprint {
+		if refresher, ok := r.sink.(service.DocumentMetadataRefresher); ok && sourceDocument.RefreshMetadata {
+			stage = "refresh file metadata"
+			if err := refresher.RefreshSyncMetadata(ctx, resolved.DocID, sourceDocument.Metadata); err != nil {
+				return service.DocumentUpsertResult{}, err
+			}
+		}
 		return service.DocumentUpsertResult{DocID: resolved.DocID, Action: service.DocumentActionSkipped}, nil
 	}
 

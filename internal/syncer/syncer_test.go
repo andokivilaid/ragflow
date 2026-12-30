@@ -1119,6 +1119,48 @@ func TestFingerprintSkipsUnchangedDocument(t *testing.T) {
 	}
 }
 
+// refreshingSink is a fakeSink that also accepts metadata-only updates.
+type refreshingSink struct {
+	fakeSink
+	refreshed map[string]map[string]any
+}
+
+func (s *refreshingSink) RefreshSyncMetadata(_ context.Context, docID string, metadata map[string]any) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.refreshed[docID] = metadata
+	return nil
+}
+
+// TestUnchangedDocumentRefreshesMetadata verifies that metadata of an unchanged
+// document is stored without an upsert, and only when the source asks for it.
+func TestUnchangedDocumentRefreshesMetadata(t *testing.T) {
+	db := setupSyncerDB(t)
+	insertTaskContext(t, db, "conn-1", "kb-1", "task-1", dao.TaskTypeSync)
+	if err := db.Model(&entity.SyncLogs{}).Where("id = ?", "task-1").Update("status", dao.SyncStatusRunning).Error; err != nil {
+		t.Fatalf("set running task: %v", err)
+	}
+	taskDAO := dao.NewSyncTaskDAO(db)
+	first, second := service.Hash128("conn-1:source-1"), service.Hash128("conn-1:source-2")
+	store := fakeStore{ids: map[string]struct{}{first: {}, second: {}}, fingerprints: map[string]string{first: "fp-1", second: "fp-2"}}
+	connector := &connectormock.Connector{SyncBatches: []syncerconnector.SyncBatch{{Documents: []syncerconnector.SourceDocument{
+		{SourceID: "source-1", Fingerprint: "fp-1", Metadata: map[string]any{"title": "A"}, RefreshMetadata: true, UpdatedAt: time.Now()},
+		{SourceID: "source-2", Fingerprint: "fp-2", Metadata: map[string]any{"title": "B"}, UpdatedAt: time.Now()},
+	}}}}
+	sink := &refreshingSink{refreshed: map[string]map[string]any{}}
+	coordinator := newCoordinator(taskDAO, service.NewSyncTaskService(taskDAO), newTestRegistry(map[string]*connectormock.Connector{"conn-1": connector}), sink, nil, store)
+	taskContext, _ := taskDAO.GetTaskContext(t.Context(), "task-1")
+	if _, err := coordinator.Execute(t.Context(), taskContext, testLockLease()); err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	if sink.callCount() != 0 {
+		t.Fatalf("sink calls = %d, want 0", sink.callCount())
+	}
+	if len(sink.refreshed) != 1 || sink.refreshed[first]["title"] != "A" {
+		t.Fatalf("refreshed = %v, want only %s", sink.refreshed, first)
+	}
+}
+
 // TestAutoParseFlagFlowsToSink verifies connector2kb.auto_parse is preserved.
 func TestAutoParseFlagFlowsToSink(t *testing.T) {
 	db := setupSyncerDB(t)

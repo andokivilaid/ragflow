@@ -55,6 +55,14 @@ type DocumentSink interface {
 	Upsert(ctx context.Context, input DocumentUpsertInput) (DocumentUpsertResult, error)
 }
 
+// DocumentMetadataRefresher is implemented by sinks that can update the metadata
+// of a stored document without storing or parsing its content again.
+type DocumentMetadataRefresher interface {
+	// RefreshSyncMetadata stores the source values that changed. Keys that the
+	// source does not supply stay as they are.
+	RefreshSyncMetadata(ctx context.Context, docID string, metadata map[string]any) error
+}
+
 // RetryableError marks a failure as safe to retry.
 type RetryableError struct {
 	Err        error

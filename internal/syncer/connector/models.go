@@ -41,6 +41,10 @@ type SourceDocument struct {
 	SizeBytes          int64
 	Metadata           map[string]any
 	Fingerprint        string
+	// RefreshMetadata asks the runner to store changed metadata also when the
+	// fingerprint shows that the content did not change. The document is not
+	// parsed or embedded again.
+	RefreshMetadata bool
 }
 
 // FetchReference describes a lazy document fetch.

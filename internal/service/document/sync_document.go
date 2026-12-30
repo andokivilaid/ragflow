@@ -17,7 +17,9 @@
 package document
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -310,6 +312,45 @@ func (s *DocumentService) ensureSyncDocumentPostWrite(ctx context.Context, input
 		return err
 	}
 	return s.StartParseDocuments(parseCtx, doc, &input.TaskContext.Knowledgebase, StartParseOptions{})
+}
+
+// RefreshSyncMetadata stores the metadata values of an unchanged source document
+// that differ from the stored ones. Keys that the source does not supply, such
+// as those a user added by hand, stay as they are.
+func (s *DocumentService) RefreshSyncMetadata(ctx context.Context, docID string, metadata map[string]any) error {
+	if len(metadata) == 0 || s.docEngine == nil {
+		return nil
+	}
+	unlock, err := acquireSyncDocumentLock(ctx, docID)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+
+	merged, err := s.GetDocumentMetadataByID(ctx, docID)
+	if err != nil {
+		return err
+	}
+	changed := false
+	for key, value := range splitCombinedDocumentMetadataValues(metadata) {
+		if stored, exists := merged[key]; exists && sameDocumentMetadataValue(stored, value) {
+			continue
+		}
+		merged[key] = value
+		changed = true
+	}
+	if !changed {
+		return nil
+	}
+	return s.SetDocumentMetadata(ctx, docID, merged)
+}
+
+// sameDocumentMetadataValue compares a stored value with a new one by their JSON
+// form, because the store returns lists and numbers in its own Go types.
+func sameDocumentMetadataValue(stored, value any) bool {
+	storedJSON, storedErr := json.Marshal(stored)
+	valueJSON, valueErr := json.Marshal(value)
+	return storedErr == nil && valueErr == nil && bytes.Equal(storedJSON, valueJSON)
 }
 
 // updateSyncDocumentFile updates the file-manager row linked to a synced document.

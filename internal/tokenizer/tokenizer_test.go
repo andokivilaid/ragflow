@@ -451,6 +451,11 @@ func TestTokenize_EstonianBaseFormsAndCompoundParts(t *testing.T) {
 		{"compounds of a word with an ending", "kindlaksmääratud heakskiidetud arvessevõetud", "kindlaksmäärama heakskiitma arvessevõtma", "kindel määrama heaks kiitma arve võtma"},
 		{"first part is a noun", "peatükis tulekahju asukoht", "peatükk tulekahju asukoht", "pea tükk tuli kahju asuma koht"},
 		{"section numbers", "§ 53 lg 4 p 2", "53 lg 4 p 2", "53 lg 4 p 2"},
+		{"words with parts that mislead", "ettevõtjale ülesannete tütarettevõtja välisriigi", "ettevõtja ülesanne tütarettevõtja välisriik", "ettevõtja ülesanne tütar ettevõtja välis riik"},
+		{"forms that look like base forms", "nõukogus kuriteos osapoole", "nõukogu kuritegu osapool", "nõu kogu kuri tegu osa pool"},
+		{"letters with separate marks", "o\u0303igus u\u0308lesanne", "õigus ülesanne", "õigus ülesanne"},
+		{"soft hyphen", "kind\u00adlustus", "kindlustus", "kindlustus"},
+		{"case ending after a hyphen", "AS-i EL-is §-des 5 ja 6 PPA-le", "as el 5 ja 6 ppa", "as el 5 ja 6 ppa"},
 		{"superscript is not a digit of the number", "§ 6¹ § 61 § 131¹²", "6¹ 61 131¹²", "6¹ 61 131¹²"},
 	}
 	for _, tt := range tests {

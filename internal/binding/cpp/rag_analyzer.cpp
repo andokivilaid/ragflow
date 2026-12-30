@@ -1881,6 +1881,9 @@ std::string RAGAnalyzer::Tokenize(const std::string &line) {
     if (fold_diacritics_) {
         folded_line = FoldDiacritics(line);
         input = &folded_line;
+    } else if (estonian_) {
+        folded_line = estonian::NormalizeText(line);
+        input = &folded_line;
     }
 
     // Python-style simple tokenization: re.sub(r"\\W+", " ", line)
@@ -1947,6 +1950,7 @@ std::string RAGAnalyzer::Tokenize(const std::string &line) {
 }
 
 std::pair<std::vector<std::string>, std::vector<std::pair<unsigned, unsigned>>> RAGAnalyzer::TokenizeWithPosition(const std::string &line) {
+    // Offsets must refer to the original input, so Estonian text is not normalized here.
     // Fold diacritics to ASCII before any other processing when the
     // language asks for it (Slovak, Czech). Folding shrinks 2-byte UTF-8
     // letters to 1-byte ASCII, so byte offsets shift; like full-width folding and

@@ -664,8 +664,5 @@
 {"ühendus_esine","ühenduse_sisene"},
 {"ühis_tugi","ühistu"},
 {"ühtlane","ühtlasi"},
-{"üks","ühes"},
-{"üks","ühest"},
-{"üks","ühte"},
 {"üks","ükski"},
 {"üks_teist","ühe_teist_kümnes"},

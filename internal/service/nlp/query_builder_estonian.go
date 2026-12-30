@@ -19,16 +19,21 @@ package nlp
 import (
 	"fmt"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"ragflow/internal/engine/types"
 	"ragflow/internal/tokenizer"
 )
 
-// Weights of the parts of a compound, relative to the compound itself.
+// Weights relative to a word of the question.
 const (
 	estonianCompoundPhraseBoost = 0.5
 	estonianCompoundPartBoost   = 0.2
+	// Estonian word order is free, so adjacent words say little. A pair with a
+	// number is a citation: "lg 2", "võs 218".
+	estonianPairBoost       = 0.1
+	estonianNumberPairBoost = 2.0
 )
 
 // estonianStopWords holds base forms: question words, conjunctions, pronouns,
@@ -57,11 +62,12 @@ func isEstonian(language string) bool {
 // and adds English synonyms; the Chinese branch takes short questions and
 // questions with many non-ASCII letters, which are usual in Estonian.
 func (qb *QueryBuilder) questionEstonian(txt string, language string) (*types.MatchTextExpr, []string) {
-	cleaned := strings.TrimSpace(rePunct.ReplaceAllString(strings.ToLower(txt), " "))
+	// The analyzer gets the text as it is, as at indexing: it needs the hyphen
+	// and the capitals of "AS-i" to remove the case ending.
 	tok := tokenizer.New(language)
-	tokenized, err := tok.Tokenize(cleaned)
+	tokenized, err := tok.Tokenize(txt)
 	if err != nil {
-		tokenized = cleaned
+		tokenized = rePunct.ReplaceAllString(strings.ToLower(txt), " ")
 	}
 
 	all := make([]string, 0)
@@ -86,27 +92,31 @@ func (qb *QueryBuilder) questionEstonian(txt string, language string) (*types.Ma
 		return nil, tks
 	}
 
-	weights := qb.termWeight.Weights(tks, false, language)
-	q := make([]string, 0, 2*len(weights))
-	for _, tw := range weights {
-		term := qb.SubSpecialChar(tw.Term)
+	// The engine weighs words by how rare they are. TermWeightDealer.Weights
+	// has no Estonian words and would weigh them by their length.
+	q := make([]string, 0, 2*len(tks))
+	for _, t := range tks {
+		term := qb.SubSpecialChar(t)
 		if term == "" {
 			continue
 		}
-		clause := fmt.Sprintf("%s^%.4f", term, tw.Weight)
-		if parts := estonianCompoundParts(tok, tw.Term); len(parts) > 0 {
-			clause += fmt.Sprintf(` "%s"~2^%.4f`, strings.Join(parts, " "), tw.Weight*estonianCompoundPhraseBoost)
+		clause := term
+		if parts := estonianCompoundParts(tok, t); len(parts) > 0 {
+			clause += fmt.Sprintf(` "%s"~2^%.1f`, strings.Join(parts, " "), estonianCompoundPhraseBoost)
 			for _, part := range parts {
-				clause += fmt.Sprintf(" %s^%.4f", part, tw.Weight*estonianCompoundPartBoost)
+				clause += fmt.Sprintf(" %s^%.1f", part, estonianCompoundPartBoost)
 			}
 		}
 		q = append(q, "("+clause+")")
 	}
-	// Adjacent words: "53 lg", "lepingu ülesütlemine".
-	for i := 1; i < len(weights); i++ {
-		left, right := qb.SubSpecialChar(weights[i-1].Term), qb.SubSpecialChar(weights[i].Term)
+	for i := 1; i < len(tks); i++ {
+		left, right := qb.SubSpecialChar(tks[i-1]), qb.SubSpecialChar(tks[i])
 		if left != "" && right != "" {
-			q = append(q, fmt.Sprintf(`"%s %s"^%.4f`, left, right, max(weights[i-1].Weight, weights[i].Weight)*2))
+			boost := estonianPairBoost
+			if startsWithDigit(tks[i-1]) || startsWithDigit(tks[i]) {
+				boost = estonianNumberPairBoost
+			}
+			q = append(q, fmt.Sprintf(`"%s %s"^%.1f`, left, right, boost))
 		}
 	}
 	if len(q) == 0 {
@@ -118,6 +128,38 @@ func (qb *QueryBuilder) questionEstonian(txt string, language string) (*types.Ma
 		TopN:         100,
 		ExtraOptions: map[string]interface{}{"original_query": txt},
 	}, tks
+}
+
+func startsWithDigit(word string) bool {
+	first, _ := utf8.DecodeRuneInString(word)
+	return unicode.IsDigit(first)
+}
+
+// estonianHighlightWords adds the words of the texts whose base form is a
+// keyword: the keyword "kohus" is "kohtu" or "kohtule" in a text.
+func estonianHighlightWords(keywords []string, texts []string, language string) []string {
+	wanted := make(map[string]struct{}, len(keywords))
+	for _, k := range keywords {
+		wanted[k] = struct{}{}
+	}
+	tok := tokenizer.New(language)
+	seen := make(map[string]struct{})
+	for _, text := range texts {
+		for word := range strings.FieldsFuncSeq(strings.ToLower(text), func(r rune) bool { return !unicode.IsLetter(r) }) {
+			if _, ok := seen[word]; ok {
+				continue
+			}
+			seen[word] = struct{}{}
+			base, err := tok.Tokenize(word)
+			if err != nil || base == word {
+				continue
+			}
+			if _, ok := wanted[base]; ok {
+				keywords = append(keywords, word)
+			}
+		}
+	}
+	return keywords
 }
 
 // estonianCompoundParts returns the base forms of the parts of a compound, or

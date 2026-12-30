@@ -38,6 +38,12 @@ std::string Lemma(const std::string &word);
 // compound is appended unchanged.
 void CompoundParts(const std::string &lemma, std::vector<std::string> &parts);
 
+// Prepares text for the split into words: joins a letter and a combining mark
+// ("o" + U+0303 -> "õ", usual in text from PDF files), removes soft hyphens,
+// and removes the case ending after an abbreviation or a number: "AS-i" -> "AS",
+// "§-des" -> "§", "PPA-le" -> "PPA". Byte offsets change.
+std::string NormalizeText(const std::string &text);
+
 // Joins a superscript number to the number before it: {"6", "¹"} -> {"6¹"}.
 // Estonian laws number an inserted section in this way, and § 6¹ is not § 6.
 // positions, if not null, holds the start and end offset of each token.

@@ -26,6 +26,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 
 namespace estonian {
@@ -317,7 +318,7 @@ public:
             }
         }
         // heitkogus: the lexicon has only the form of heit_kogu, but "kogus" alone is a base form.
-        if (best_rank > 0 && EndsInBaseForm(best, word)) {
+        if (best_rank > 0 && EndsInBaseForm(word)) {
             return word;
         }
         // A word that is a base form itself stays.
@@ -337,6 +338,12 @@ public:
     // The base form of a part that is not the last one. Such a part is more
     // often a noun than a verb form: pea_tükk, tule_kahju.
     std::wstring FirstPartLemma(const std::wstring &part) {
+        if (part == L"välis") {
+            return L"välis"; // välis_riik
+        }
+        if (part == L"andme") {
+            return L"andmed"; // andme_kogu
+        }
         const std::wstring lemma = LemmaOrChoice(part);
         if (!EndsWith(lemma, L"ma") || EndsWith(part, L"mine")) {
             return lemma;
@@ -367,6 +374,15 @@ public:
             // Lemma maps a noun such as tagasi_maksmine to a verb that is
             // possibly not a word of the lexicon itself.
             root = CompoundRoot(lemma.substr(0, lemma.size() - 2) + L"mine", lemma);
+        }
+        // These are single words for a reader; their parts match wrong words.
+        for (const wchar_t *word : {L"ette_võt", L"üles_an", L"eda_"}) {
+            for (std::size_t at = root.find(word); at != std::wstring::npos; at = root.find(word)) {
+                root.erase(root.find(L'_', at), 1);
+            }
+        }
+        if (root.find(L'_') == std::wstring::npos) {
+            return {};
         }
         std::vector<std::wstring> parts;
         for (std::size_t start = 0; start < root.size();) {
@@ -428,13 +444,20 @@ private:
         return !last.empty() && LastPart(base) == LemmaOrChoice(last);
     }
 
-    bool EndsInBaseForm(const std::wstring &base, const std::wstring &word) {
-        const std::wstring last = LastPartOfWord(base, word);
-        if (last.empty() || LemmaOrChoice(last) != last) {
+    // Compounds whose last part is a base form that the lexicon reads as a form of
+    // another word: heitkogus (amount), not a form of kogu (assembly) as in riigikogus.
+    static bool EndsInBaseForm(const std::wstring &word) {
+        for (const wchar_t *last : {L"makse", L"juhis", L"joonis"}) {
+            if (word.size() > std::wcslen(last) && EndsWith(word, last)) {
+                return true;
+            }
+        }
+        if (!EndsWith(word, L"kogus")) {
             return false;
         }
-        const std::vector<Analysis> analyses = Analyze(last, Guess::kNo);
-        return std::any_of(analyses.begin(), analyses.end(), [](const Analysis &a) { return a.pos == L'S' && a.form == L"sg n"; });
+        static const std::unordered_set<std::wstring> kAmounts = {L"heit", L"piir", L"müügi", L"energia", L"aasta", L"künnis", L"turba", L"sõnniku",
+                                                                  L"väetise", L"miinimum", L"maksimum", L"jäätme", L"alkoholi", L"kütuse", L"kauba", L"toodangu"};
+        return kAmounts.count(word.substr(0, word.size() - 5)) > 0;
     }
 
     // For words that the table of choices does not have.
@@ -560,6 +583,79 @@ void CompoundParts(const std::string &lemma, std::vector<std::string> &parts) {
         StoreCached(shared.parts, lemma, found);
     }
     parts.insert(parts.end(), found.begin(), found.end());
+}
+
+std::string NormalizeText(const std::string &text) {
+    static const std::unordered_set<std::wstring> kEndings = {
+        L"i", L"d", L"s", L"t", L"l", L"le", L"lt", L"st", L"sse", L"ks", L"ni", L"na", L"ta", L"ga", L"te", L"tes", L"test",
+        L"tele", L"tel", L"telt", L"tega", L"teks", L"de", L"des", L"dest", L"dele", L"del", L"delt", L"dega", L"deks", L"id",
+        L"is", L"it", L"ist", L"il", L"ile", L"ilt", L"iks", L"iga", L"ina", L"ita", L"ini", L"isse", L"ide", L"ides", L"idest",
+        L"idele", L"idel", L"idelt", L"idega", L"ideks", L"nda", L"ndat", L"ndas", L"ndast", L"ndal", L"ndale", L"ndaks", L"ndaga"};
+    const auto is_letter = [](wchar_t c) { return IsLower(c) || IsLower(Lower(c)); };
+    const auto is_hyphen = [](wchar_t c) { return c == L'-' || c == 0x2010 || c == 0x2011; };
+
+    std::wstring wide;
+    for (const wchar_t c : ToWide(text)) {
+        wchar_t composed = 0;
+        if (!wide.empty()) {
+            const wchar_t base = wide.back();
+            if (c == 0x303 && (base == L'o' || base == L'O')) {
+                composed = base == L'o' ? 0xF5 : 0xD5;
+            } else if (c == 0x308) {
+                switch (base) {
+                case L'a': composed = 0xE4; break;
+                case L'A': composed = 0xC4; break;
+                case L'o': composed = 0xF6; break;
+                case L'O': composed = 0xD6; break;
+                case L'u': composed = 0xFC; break;
+                case L'U': composed = 0xDC; break;
+                default: break;
+                }
+            } else if (c == 0x30C) {
+                switch (base) {
+                case L's': composed = 0x161; break;
+                case L'S': composed = 0x160; break;
+                case L'z': composed = 0x17E; break;
+                case L'Z': composed = 0x17D; break;
+                default: break;
+                }
+            }
+        }
+        if (composed != 0) {
+            wide.back() = composed;
+        } else if (c != 0xAD) {
+            wide.push_back(c);
+        }
+    }
+
+    std::wstring result;
+    result.reserve(wide.size());
+    for (std::size_t i = 0; i < wide.size();) {
+        if (is_hyphen(wide[i]) && !result.empty()) {
+            const wchar_t before = result.back();
+            std::size_t start = result.size();
+            while (start > 0 && is_letter(result[start - 1])) {
+                --start;
+            }
+            // An abbreviation has a capital at the end (KindlTS) or is short (lg, p).
+            const std::size_t letters = result.size() - start;
+            const bool number = (before >= L'0' && before <= L'9') || before == 0xA7 || before == L'%' || before == 0xB9 || before == 0xB2 ||
+                                before == 0xB3 || (before >= 0x2070 && before <= 0x2079);
+            if (number || (letters > 0 && (Lower(before) != before || letters <= 2))) {
+                std::size_t end = i + 1;
+                while (end < wide.size() && is_letter(wide[end])) {
+                    ++end;
+                }
+                const bool whole_word = end == wide.size() || !(is_hyphen(wide[end]) || (wide[end] >= L'0' && wide[end] <= L'9'));
+                if (whole_word && kEndings.count(wide.substr(i + 1, end - i - 1)) > 0) {
+                    i = end;
+                    continue;
+                }
+            }
+        }
+        result.push_back(wide[i++]);
+    }
+    return ToUTF8(result);
 }
 
 void AttachSuperscripts(std::vector<std::string> &tokens, std::vector<std::pair<unsigned, unsigned>> *positions) {

@@ -1106,7 +1106,17 @@ func (s *RetrievalService) Search(ctx context.Context, req *RetrievalSearchReque
 	// Build Highlight using GetHighlight
 	highlight := make(map[string]string)
 	if *req.Highlight {
-		highlight = s.docEngine.GetHighlight(hits, keywordsList, "content_with_weight")
+		highlightWords := keywordsList
+		if isEstonian(req.Language) {
+			texts := make([]string, 0, len(hits))
+			for _, hit := range hits {
+				if text, ok := hit["content_with_weight"].(string); ok {
+					texts = append(texts, text)
+				}
+			}
+			highlightWords = estonianHighlightWords(keywordsList, texts, req.Language)
+		}
+		highlight = s.docEngine.GetHighlight(hits, highlightWords, "content_with_weight")
 	}
 
 	return &RetrievalSearchResult{

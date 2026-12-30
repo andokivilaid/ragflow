@@ -107,3 +107,22 @@ func TestTokenSimilarity_EstonianCompounds(t *testing.T) {
 		t.Errorf("similarity = %v, want the text with the parts of the compound first", got)
 	}
 }
+
+func TestTokenSimilarity_EstonianCitation(t *testing.T) {
+	qb := initEstonianTest(t)
+	query := []string{"53", "lg", "4"}
+	docs := [][]string{{"53", "lg", "4"}, {"4", "aasta", "lg", "53"}}
+	got := TokenSimilarity(query, docs, qb, "Estonian")
+	if got[0] < 1.5*got[1] {
+		t.Errorf("similarity = %v, want the citation far before the same numbers in another order", got)
+	}
+}
+
+func TestEstonianHighlightWords(t *testing.T) {
+	initEstonianTest(t)
+	got := estonianHighlightWords([]string{"kohus"}, []string{"Hagi esitatakse kohtule. Kohtu otsus on lõplik."}, "Estonian")
+	want := []string{"kohus", "kohtule", "kohtu"}
+	if !slices.Equal(got, want) {
+		t.Errorf("highlight words = %q, want %q", got, want)
+	}
+}

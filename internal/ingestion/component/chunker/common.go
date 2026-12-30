@@ -68,6 +68,9 @@ func newChunkerByName(name string, params map[string]any) (runtime.Component, er
 	case ComponentNameGeneralChunker:
 		return NewGeneralChunker(params)
 	default:
+		if build, ok := customChunkers[name]; ok {
+			return build(params)
+		}
 		return nil, fmt.Errorf("chunker: unknown component %q", name)
 	}
 }

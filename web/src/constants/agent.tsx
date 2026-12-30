@@ -167,6 +167,7 @@ export enum Operator {
   QAChunker = 'QAChunker',
   OneChunker = 'OneChunker',
   PageChunker = 'PageChunker',
+  EstonianLawChunker = 'EstonianLawChunker',
   Extractor = 'Extractor',
   Compiler = 'Compiler',
   Loop = 'Loop',

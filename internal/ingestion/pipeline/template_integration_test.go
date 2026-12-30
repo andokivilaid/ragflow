@@ -496,6 +496,45 @@ func TestPipelineRun_TemplateLaws_RealComponents(t *testing.T) {
 	}
 }
 
+func TestPipelineRun_TemplateEstonianLaw_RealComponents(t *testing.T) {
+	RequireTokenizerPool(t)
+
+	templatePath := filepath.Join(repoRootFromPipelineTest(t), "internal", "ingestion", "pipeline", "template", "ingestion_pipeline_estonian_law.json")
+	templateBytes, err := os.ReadFile(templatePath)
+	if err != nil {
+		t.Fatalf("read template: %v", err)
+	}
+	terminalIDs := terminalComponentIDsFromTemplate(t, templateBytes)
+	if len(terminalIDs) != 1 {
+		t.Fatalf("terminal ids = %v, want one", terminalIDs)
+	}
+	mem := withRealTemplateDeps(t)
+	const filename = "template-estonian-law.txt"
+	docID := seedTemplateDocument(t, mem, filename, "test-bucket", "fixtures/"+filename,
+		"=====\nNäS § 6¹ lg 1 | Pädevus | Esimene.\nNäS § 6¹ lg 2 | Pädevus | Teine.\n=====\nNäS § 61 | Muu | Kolmas.\n")
+	pipe, err := NewPipelineFromDSL(templateBytes, "template-estonian-law-real")
+	if err != nil {
+		t.Fatalf("NewPipelineFromDSL: %v", err)
+	}
+	attachFixedEmbedderFactory(t, pipe)
+	out, err := pipe.Run(t.Context(), map[string]any{"doc_id": docID, "kb_id": "test-kb"}, nil)
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	chunks, ok := schema.ChunkCarrierToMaps(terminalPayloadFromRunOutput(t, out, terminalIDs[0])["chunks"])
+	if !ok || len(chunks) != 3 {
+		t.Fatalf("got %d chunks, want 3", len(chunks))
+	}
+	for i, want := range []string{"NäS § 6¹ lg 1 | Pädevus | Esimene.", "NäS § 6¹ lg 2 | Pädevus | Teine.", "NäS § 61 | Muu | Kolmas."} {
+		if chunks[i]["text"] != want {
+			t.Errorf("chunks[%d].text = %v, want %q", i, chunks[i]["text"], want)
+		}
+		if len(floatSliceFromAny(t, chunks[i]["q_4_vec"])) != 4 {
+			t.Errorf("chunks[%d] has no embedding", i)
+		}
+	}
+}
+
 func TestPipelineRun_TemplatePaper_RealComponents(t *testing.T) {
 	RequireTokenizerPool(t)
 

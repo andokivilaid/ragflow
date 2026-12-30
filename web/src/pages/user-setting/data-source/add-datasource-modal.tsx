@@ -64,10 +64,11 @@ const AddDataSourceModal = ({
   const defaultValues = useMemo<FieldValues>(
     () =>
       mergeDataSourceFormValues(
+        // A source can replace the common defaults.
+        getCommonExtraDefaultValues(),
         DataSourceFormDefaultValues[
           sourceData?.id as keyof typeof DataSourceFormDefaultValues
         ] as FieldValues,
-        getCommonExtraDefaultValues(),
       ) as FieldValues,
     [sourceData],
   );

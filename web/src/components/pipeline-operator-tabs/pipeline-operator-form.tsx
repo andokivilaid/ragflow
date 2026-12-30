@@ -147,6 +147,7 @@ const PipelineOperatorForm = ({
     case Operator.QAChunker:
     case Operator.OneChunker:
     case Operator.PageChunker:
+    case Operator.EstonianLawChunker:
       // These chunkers have no configurable parameters — the built-in parser
       // handles chunking internally.
       return (

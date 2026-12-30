@@ -235,6 +235,7 @@ export const useInitializeOperatorParams = () => {
       [Operator.QAChunker]: {},
       [Operator.OneChunker]: {},
       [Operator.PageChunker]: {},
+      [Operator.EstonianLawChunker]: {},
       [Operator.Extractor]: {
         ...getInitialExtractorValues(),
         llm_id: llmId,

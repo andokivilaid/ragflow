@@ -1165,15 +1165,16 @@ func TestBuildParserConfig_AcceptsOperatorFormParams(t *testing.T) {
 // exempt, so a renamed or newly added component cannot silently lose its
 // whitelist coverage.
 var componentParamWhitelistExemptions = map[string]string{
-	"File":           "no user-editable params",
-	"Parser":         "DSL file families plus the global vision parameter whitelist",
-	"GeneralChunker": "param struct lives in the chunker package without json tags; template keys + the delimiters exception cover it",
-	"QAChunker":      "no operator form; param struct is not in the schema package",
-	"OneChunker":     "no user-editable params",
-	"PageChunker":    "no user-editable params",
-	"TableChunker":   "no user-editable params",
-	"Extractor":      "covered by the cpnID-prefixed dynamic whitelist",
-	"Compiler":       "covered by the cpnID-prefixed dynamic whitelist",
+	"File":               "no user-editable params",
+	"Parser":             "DSL file families plus the global vision parameter whitelist",
+	"GeneralChunker":     "param struct lives in the chunker package without json tags; template keys + the delimiters exception cover it",
+	"QAChunker":          "no operator form; param struct is not in the schema package",
+	"OneChunker":         "no user-editable params",
+	"PageChunker":        "no user-editable params",
+	"EstonianLawChunker": "no params",
+	"TableChunker":       "no user-editable params",
+	"Extractor":          "covered by the cpnID-prefixed dynamic whitelist",
+	"Compiler":           "covered by the cpnID-prefixed dynamic whitelist",
 }
 
 // TestBuiltinTemplateComponentsHaveWhitelistCoverage pins the component-name

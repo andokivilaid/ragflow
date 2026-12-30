@@ -20,7 +20,9 @@ import {
   DataSourceFormDefaultValues,
   DataSourceKey,
   generateDataSourceInfo,
+  getCommonExtraDefaultValues,
   getDataSourceFieldsWithExtras,
+  mergeDataSourceFormValues,
 } from './index';
 
 const translate = ((key: string) => key) as TFunction;
@@ -160,6 +162,44 @@ describe('Sitemap data source', () => {
       restrict?.shouldRender?.({ config: { follow_pdf_links: true } }),
     ).toBe(true);
     expect(batchSize?.validation?.min).toBe(1);
+  });
+});
+
+describe('Riigi Teataja data source', () => {
+  it('reads laws and removes acts that are not in force, by default', () => {
+    const info = generateDataSourceInfo(translate)[DataSourceKey.RIIGI_TEATAJA];
+    const defaults = mergeDataSourceFormValues(
+      getCommonExtraDefaultValues(),
+      DataSourceFormDefaultValues[DataSourceKey.RIIGI_TEATAJA],
+    );
+
+    expect(info.name).toBe('Riigi Teataja');
+    expect(defaults).toEqual({
+      name: '',
+      source: 'riigi_teataja',
+      config: {
+        document_types: ['law'],
+        acts: [],
+        upcoming: 'changes',
+        sync_deleted_files: true,
+      },
+    });
+  });
+
+  it('does not offer court decisions', () => {
+    const fields = getDataSourceFieldsWithExtras(
+      translate,
+      DataSourceKey.RIIGI_TEATAJA,
+    ) as Array<{ name: string; options?: Array<{ value: string }> }>;
+    const types = fields.find((f) => f.name === 'config.document_types');
+
+    expect(types?.options?.map((option) => option.value)).toEqual([
+      'law',
+      'regulation',
+      'order',
+      'riigikogu_decision',
+    ]);
+    expect(fields.map((f) => f.name)).toContain('config.sync_deleted_files');
   });
 });
 

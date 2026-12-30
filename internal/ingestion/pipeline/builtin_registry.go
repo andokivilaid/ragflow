@@ -34,6 +34,7 @@ var builtinParserOrder = map[string]int{
 	"outline":      12,
 	"summary":      13,
 	"enriched":     14,
+	"estonian_law": 15,
 }
 
 //go:embed template/ingestion_pipeline_*.json

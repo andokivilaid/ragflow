@@ -702,6 +702,31 @@ Subsequent synchronizations use the sitemap's last-modified dates to identify up
 
 ![Sitemap connector configuration](https://raw.githubusercontent.com/infiniflow/ragflow-docs/main/images/data_source_sitemap_configuration.jpg)
 
+## Riigi Teataja
+
+The Riigi Teataja data source reads Estonian legislation from the official gazette, [Riigi Teataja](https://www.riigiteataja.ee), through its public API. It is a feature of this fork.
+
+**Requirements**: The server must have access to `www.riigiteataja.ee`. No account or key is necessary. Select the built-in chunk method **Estonian law** for the dataset. The method makes one search chunk for each subsection (lõige), and the answer gets the complete section (§).
+
+**Configuration fields**:
+
+- **Name**: The name of this connection.
+- **Document types**: Laws (about 1,000), regulations (about 15,000, state and municipality), Government orders (about 4,800) and decisions of the Riigikogu (about 470). Court decisions are not available, because the `robots.txt` file of the site does not permit automatic reading.
+- **Only these acts**: Optional abbreviations, such as `LKindlS`, or act group IDs. Leave it blank to read all acts.
+- **Upcoming versions**: Versions that are published but not in force.
+  - *Only the changed sections* (default): the sections that differ from the version before. For a removed section, the document has a note.
+  - *Full text*: about 98 % of this text is the same as in the version before, so the search finds the same provision many times.
+  - *Do not read*.
+- **Sync deleted files**: Keep this enabled (default). Then an act that is not in force any more, and an upcoming version that is now in force, leave the dataset.
+
+**Synchronization**:
+
+- The dataset has one document for each act. A new version replaces the text of the document on its start date. Each upcoming version is a different document with the metadata `edition: upcoming`.
+- Each sync reads the acts that changed. The first sync of each month reads all acts again, because one provision can start or end inside a version. A document with the same text gets no new chunks and no new embeddings.
+- If the act list is not complete, the sync stops and deletes nothing. If one document has an error, the log shows it, and the next syncs try it again.
+
+**Limits**: Attachments of an act (PDF files) are not in the text. `checked_on` in the metadata is the day of the last reading.
+
 ## WebDAV
 
 The WebDAV data source is used to connect to a WebDAV server and synchronize files from a specified remote path to a RAGFlow Dataset.

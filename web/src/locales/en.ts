@@ -1645,6 +1645,16 @@ This auto-tagging feature enhances retrieval by adding another layer of domain-s
       dataSourceFieldMaydayLanguages: 'Languages',
       dataSourceFieldMaydayLanguagesTip:
         'Optional. Comma-separated Mayday locales such as fr-fr or en-gb. Leave blank to sync every language that has published articles.',
+      dataSourceFieldRiigiTeatajaDocumentTypes: 'Document types',
+      dataSourceFieldRiigiTeatajaActs: 'Only these acts',
+      dataSourceFieldRiigiTeatajaUpcoming: 'Upcoming versions',
+      riigiTeatajaLaw: 'Laws',
+      riigiTeatajaRegulation: 'Regulations (state and municipality)',
+      riigiTeatajaOrder: 'Government orders',
+      riigiTeatajaRiigikoguDecision: 'Decisions of the Riigikogu',
+      riigiTeatajaUpcomingChanges: 'Only the changed sections',
+      riigiTeatajaUpcomingFull: 'Full text',
+      riigiTeatajaUpcomingNone: 'Do not read',
       dataSourceFieldContent: 'Content',
       dataSourceFieldDatabase: 'Database',
       dataSourceFieldSqlQuery: 'SQL Query',
@@ -1930,6 +1940,14 @@ Example: Virtual Hosted Style`,
         'Every repository visible to the token in this organization will be indexed.',
       azureDevOpsContentTypesTip:
         'Choose what to index: source files, pull requests, or both.',
+      riigi_teatajaDescription:
+        'Read Estonian laws and other acts from Riigi Teataja, the official gazette. Use the built-in "Estonian law" chunk method for the dataset.',
+      riigiTeatajaDocumentTypesTip:
+        'The source reads all documents of these types that are in force. There are about 1,000 laws and 15,000 regulations. Court decisions are not available, because the site does not permit automatic reading.',
+      riigiTeatajaActsTip:
+        'Optional. Abbreviations such as LKindlS, or act group IDs. Leave blank to read all acts.',
+      riigiTeatajaUpcomingTip:
+        'Versions that are published but not in force yet. About 98 % of their text is the same as the version before, so the changed sections are usually sufficient.',
       sitemapDescription:
         'Connect a public sitemap.xml to sync the listed web pages and PDF documents into your knowledge base.',
       sitemapUrlTip:

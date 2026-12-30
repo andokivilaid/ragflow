@@ -19,7 +19,7 @@ import { FormFieldType } from '@/components/dynamic-form';
 import { IconFontFill } from '@/components/icon-font';
 import SvgIcon from '@/components/svg-icon';
 import { TFunction } from 'i18next';
-import { Mail, Rss, Search } from 'lucide-react';
+import { Mail, Rss, Scale, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import BoxTokenField from '../component/box-token-field';
@@ -38,6 +38,7 @@ import { confluenceConstant } from './confluence-constant';
 import { jiraConstant } from './jira-constant';
 import { S3Constant } from './s3-constant';
 import { seafileConstant } from './seafile-constant';
+import { riigiTeatajaConstant } from './riigi-teataja-constant';
 import { sitemapConstant } from './sitemap-constant';
 
 export enum DataSourceKey {
@@ -72,6 +73,7 @@ export enum DataSourceKey {
   REST_API = 'rest_api',
   RSS = 'rss',
   SITEMAP = 'sitemap',
+  RIIGI_TEATAJA = 'riigi_teataja',
   ONEDRIVE = 'onedrive',
   OUTLOOK = 'outlook',
   SALESFORCE = 'salesforce',
@@ -184,7 +186,12 @@ export const DataSourceCategoryGroups: Array<{
   },
   {
     category: DataSourceCategory.WebAndSocial,
-    sources: [DataSourceKey.SITEMAP, DataSourceKey.RSS, DataSourceKey.XQUIK],
+    sources: [
+      DataSourceKey.SITEMAP,
+      DataSourceKey.RIIGI_TEATAJA,
+      DataSourceKey.RSS,
+      DataSourceKey.XQUIK,
+    ],
   },
 ];
 
@@ -275,6 +282,9 @@ export const DataSourceFeatureVisibilityMap: Partial<
   [DataSourceKey.SITEMAP]: {
     syncDeletedFiles: true,
   },
+  [DataSourceKey.RIIGI_TEATAJA]: {
+    syncDeletedFiles: true,
+  },
   [DataSourceKey.MOODLE]: {
     syncDeletedFiles: true,
   },
@@ -338,6 +348,11 @@ export const generateDataSourceInfo = (t: TFunction) => {
           dangerouslySetInnerHTML={{ __html: sitemapSvg }}
         />
       ),
+    },
+    [DataSourceKey.RIIGI_TEATAJA]: {
+      name: 'Riigi Teataja',
+      description: t(`setting.${DataSourceKey.RIIGI_TEATAJA}Description`),
+      icon: <Scale className="text-text-primary" size={22} />,
     },
     [DataSourceKey.GOOGLE_CLOUD_STORAGE]: {
       name: 'Google Cloud Storage',
@@ -923,6 +938,7 @@ const generateDataSourceFormFields = (t: TFunction) => ({
     },
   ],
   [DataSourceKey.SITEMAP]: sitemapConstant(t),
+  [DataSourceKey.RIIGI_TEATAJA]: riigiTeatajaConstant(t),
   [DataSourceKey.GOOGLE_CLOUD_STORAGE]: [
     {
       label: t('setting.dataSourceFieldGcsAccessKeyId'),
@@ -2493,6 +2509,17 @@ export const DataSourceFormDefaultValues = {
       restrict_pdf_to_domain: true,
       user_agent: '',
       batch_size: 10,
+    },
+  },
+  [DataSourceKey.RIIGI_TEATAJA]: {
+    name: '',
+    source: DataSourceKey.RIIGI_TEATAJA,
+    config: {
+      document_types: ['law'],
+      acts: [],
+      upcoming: 'changes',
+      // Acts that are not in force any more must leave the dataset.
+      sync_deleted_files: true,
     },
   },
   [DataSourceKey.S3]: {

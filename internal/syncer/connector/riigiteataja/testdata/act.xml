@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Invented text. The structure copies real Riigi Teataja files. -->
+<oigusakt xmlns="tyviseadus_1_10.02.2010">
+  <metaandmed>
+    <valjaandja>Riigikogu</valjaandja>
+    <dokumentLiik>seadus</dokumentLiik>
+    <tekstiliik>terviktekst</tekstiliik>
+    <lyhend>NäS</lyhend>
+    <kehtivus>
+      <kehtivuseAlgus>2026-03-01+02:00</kehtivuseAlgus>
+      <kehtivuseLopp>2026-12-31</kehtivuseLopp>
+    </kehtivus>
+    <globaalID>0e73a759-a614-450b-a625-7a963d785e78</globaalID>
+  </metaandmed>
+  <metaandmed>
+    <terviktekstiGrupiID>999</terviktekstiGrupiID>
+  </metaandmed>
+  <aktinimi><nimi><pealkiri>Näidisseadus</pealkiri></nimi></aktinimi>
+  <muutmismarge>
+    <avaldamismarge><aktViide>100000000000</aktViide></avaldamismarge>
+    <joustumine>2025-07-09</joustumine>
+    <tavatekst>, osaliselt 01.03.2026</tavatekst>
+  </muutmismarge>
+  <sisu>
+    <sisuTekst><tavatekst>Esimene rida<reavahetus/>teine rida.</tavatekst></sisuTekst>
+    <peatykk id="ptk1">
+      <peatykkNr>1</peatykkNr>
+      <kuvatavNr><![CDATA[1. peatükk]]></kuvatavNr>
+      <peatykkPealkiri>ÜLDSÄTTED</peatykkPealkiri>
+      <paragrahv id="para1">
+        <paragrahvNr>1</paragrahvNr>
+        <kuvatavNr><![CDATA[§ 1.]]></kuvatavNr>
+        <loige id="para1lg1"><sisuTekst><tavatekst>Nummerdamata esimene.</tavatekst></sisuTekst></loige>
+        <loige id="para1lg1"><sisuTekst><tavatekst>Nummerdamata teine.</tavatekst></sisuTekst></loige>
+      </paragrahv>
+      <paragrahv id="para6b1">
+        <paragrahvNr ylaIndeks="1">6</paragrahvNr>
+        <kuvatavNr><![CDATA[§ 6<sup>1</sup>.]]></kuvatavNr>
+        <paragrahvPealkiri>Pädevus</paragrahvPealkiri>
+        <loige id="para6b1lg1b2">
+          <loigeNr ylaIndeks="2">1</loigeNr>
+          <kuvatavNr><![CDATA[(1<sup>2</sup>)]]></kuvatavNr>
+          <sisuTekst>
+            <tavatekst>Korra § 4<sup>3</sup> alusel kehtestab </tavatekst>
+            <viide>
+              <kuvatavTekst>Vabariigi Valitsus</kuvatavTekst>
+              <viideURID><viideURI>./dyn=1&amp;id=2</viideURI></viideURID>
+            </viide>
+            <tavatekst> määrusega:</tavatekst>
+            <muutmismarge>
+              <avaldamismarge><aktViide>100000000000</aktViide></avaldamismarge>
+              <joustumine>2025-07-09</joustumine>
+            </muutmismarge>
+          </sisuTekst>
+          <alampunkt id="para6b1lg1b2p1">
+            <alampunktNr>1</alampunktNr>
+            <kuvatavNr>1)</kuvatavNr>
+            <sisuTekst><tavatekst>esimene punkt;</tavatekst></sisuTekst>
+          </alampunkt>
+          <alampunkt>
+            <alampunktNr>2</alampunktNr>
+            <kuvatavNr>2)</kuvatavNr>
+            <sisuTekst><tavatekst>punkt ilma id-ta.</tavatekst></sisuTekst>
+          </alampunkt>
+        </loige>
+        <loige id="para6b1lg2">
+          <loigeNr>2</loigeNr>
+          <kuvatavNr>(2)</kuvatavNr>
+          <muutmismarge>
+            <tavatekst>Kehtetu - </tavatekst>
+            <avaldamismarge><aktViide>99</aktViide></avaldamismarge>
+            <joustumine>2017-07-01</joustumine>
+          </muutmismarge>
+        </loige>
+      </paragrahv>
+      <paragrahv id="para7">
+        <paragrahvNr kehtiv="0">7</paragrahvNr>
+        <kuvatavNr>§ 7. </kuvatavNr>
+        <sisuTekst><tavatekst> – </tavatekst></sisuTekst>
+      </paragrahv>
+    </peatykk>
+  </sisu>
+  <lisaViide><lisaViit><sisuTekst>
+    <fail failNimi="Lisa.pdf" failVorming="pdf">SkVMWQ==</fail>
+  </sisuTekst></lisaViit></lisaViide>
+  <normtehnmarkus>
+    <normtehnmarkusNr>1</normtehnmarkusNr>
+    <normtehnmarkusTekst>Direktiiv 2000/1/EÜ.</normtehnmarkusTekst>
+  </normtehnmarkus>
+</oigusakt>

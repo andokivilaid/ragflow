@@ -447,6 +447,9 @@ func TestTokenize_EstonianBaseFormsAndCompoundParts(t *testing.T) {
 		{"ambiguous word forms", "kahju lõike nõude vähemalt", "kahju lõige nõue vähemalt", "kahju lõige nõue vähemalt"},
 		{"word form that the table does not have", "kahjudest summadest", "kahju summa", "kahju summa"},
 		{"compounds", "Võlaõigusseaduse kindlustusandjale ehitusloa", "võlaõigusseadus kindlustusandja ehitusluba", "võlg õigus seadus kindlustus andja ehitus luba"},
+		{"adjectives with olev are not verbs", "käesoleva olemasolevate", "käesolev olemasolev", "käesolev olemasolev"},
+		{"compounds of a word with an ending", "kindlaksmääratud heakskiidetud arvessevõetud", "kindlaksmäärama heakskiitma arvessevõtma", "kindel määrama heaks kiitma arve võtma"},
+		{"first part is a noun", "peatükis tulekahju asukoht", "peatükk tulekahju asukoht", "pea tükk tuli kahju asuma koht"},
 		{"section numbers", "§ 53 lg 4 p 2", "53 lg 4 p 2", "53 lg 4 p 2"},
 		{"superscript is not a digit of the number", "§ 6¹ § 61 § 131¹²", "6¹ 61 131¹²", "6¹ 61 131¹²"},
 	}

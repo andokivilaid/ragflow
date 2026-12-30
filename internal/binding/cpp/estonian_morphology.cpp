@@ -181,6 +181,7 @@ public:
                 const MRFTUL &tul = *(*item.ptr.pMrfAnal)[i];
                 std::wstring root(static_cast<const wchar_t *>(tul.tyvi));
                 std::transform(root.begin(), root.end(), root.begin(), Lower);
+                root = Without(root, L'+'); // kindla+ks_määra
                 std::wstring form(static_cast<const wchar_t *>(tul.vormid));
                 while (!form.empty() && (form.back() == L',' || form.back() == L' ')) {
                     form.pop_back();
@@ -219,8 +220,16 @@ public:
             return Without(root, L'=') + L"ma";
         }
         // Participles that the lexicon derives from a verb: kahjusta=tu(d).
-        for (const wchar_t *suffix : {L"=tud", L"=tu", L"=nud", L"=nu"}) {
+        for (const wchar_t *suffix : {L"=tud", L"=tu", L"=dud", L"=du", L"=nud", L"=nu"}) {
             if (EndsWith(root, suffix)) {
+                // The stem can differ from the verb: arvesse_võe=tu -> arvesse_võtma
+                const std::wstring part = LastPart(root);
+                const std::wstring participle = Without(part, L'=') + (part.back() == L'd' ? L"" : L"d");
+                for (const Analysis &a : Analyze(participle, Guess::kNo)) {
+                    if (IsParticiple(a)) {
+                        return root.substr(0, root.size() - part.size()) + Without(a.root, L'=') + L"ma";
+                    }
+                }
                 root.resize(root.size() - std::wcslen(suffix));
                 return Without(root, L'=') + L"ma";
             }
@@ -231,8 +240,8 @@ public:
             root.pop_back();
             return root;
         }
-        // kohaldatava, süüdistatava -> kohaldama, süüdistama
-        if ((analysis.pos == L'A' || analysis.pos == L'S') && EndsWith(root, L"v")) {
+        // kohaldatava, heaks_kiitmata -> kohaldama, heaks_kiitma
+        if ((analysis.pos == L'A' || analysis.pos == L'S') && (EndsWith(root, L"v") || EndsWith(root, L"mata"))) {
             const std::wstring part = LastPart(root);
             for (const Analysis &a : Analyze(part, Guess::kNo)) {
                 if (IsParticiple(a)) {
@@ -261,6 +270,16 @@ public:
     }
 
     std::wstring Lemma(const std::wstring &word) {
+        std::wstring lemma = VerbLemma(word);
+        // käesolev and olemasolev are adjectives, not forms of a verb.
+        if (lemma.size() > 5 && EndsWith(lemma, L"olema") && word.compare(0, lemma.size() - 1, lemma.substr(0, lemma.size() - 2) + L"v") == 0) {
+            lemma.replace(lemma.size() - 2, 2, L"v");
+        }
+        return lemma;
+    }
+
+    // The base form, with an adjective such as käesolev as a form of its verb.
+    std::wstring VerbLemma(const std::wstring &word) {
         std::vector<Analysis> analyses = Known(word);
         if (analyses.empty()) {
             // Abbreviations such as "elts" would lose a part that looks like an ending.
@@ -315,7 +334,34 @@ public:
         return best.empty() ? word : best;
     }
 
+    // The base form of a part that is not the last one. Such a part is more
+    // often a noun than a verb form: pea_tükk, tule_kahju.
+    std::wstring FirstPartLemma(const std::wstring &part) {
+        const std::wstring lemma = LemmaOrChoice(part);
+        if (!EndsWith(lemma, L"ma") || EndsWith(part, L"mine")) {
+            return lemma;
+        }
+        // Rare nouns: asu_koht, laske_moon and lange_vari have the verb.
+        if (part == L"asu" || lemma == L"laskma" || part == L"lange") {
+            return lemma;
+        }
+        std::wstring best;
+        for (const Analysis &a : Analyze(part, Guess::kNo)) {
+            if (a.pos == L'S' && (a.form == L"sg n" || a.form == L"sg g")) {
+                const std::wstring base = Without(BaseForm(a, part), L'_');
+                if (best.empty() || Before(base, best)) {
+                    best = base;
+                }
+            }
+        }
+        return best.empty() ? lemma : best;
+    }
+
+    // The base forms of the parts of a compound; empty for other words.
     std::vector<std::wstring> Parts(const std::wstring &lemma) {
+        if (EndsWith(lemma, L"olev")) {
+            return {}; // käesolev has no relation to käsi
+        }
         std::wstring root = CompoundRoot(lemma, lemma);
         if (root.empty() && lemma.size() > 4 && EndsWith(lemma, L"ma")) {
             // Lemma maps a noun such as tagasi_maksmine to a verb that is
@@ -335,6 +381,9 @@ public:
             if (part.size() > 4 && EndsWith(part, L"mis")) {
                 part.replace(part.size() - 3, 3, L"mine");
             }
+        }
+        for (std::size_t i = 0; i + 1 < parts.size(); ++i) {
+            parts[i] = FirstPartLemma(parts[i]);
         }
         return parts;
     }
@@ -502,10 +551,8 @@ void CompoundParts(const std::string &lemma, std::vector<std::string> &parts) {
             std::lock_guard<std::mutex> lock(shared.analyzer_mutex);
             roots = shared.analyzer.Parts(wide);
         }
-        // The first parts can be a stem (võla_õigus); the last one is a base form.
-        for (std::size_t i = 0; i < roots.size(); ++i) {
-            const std::string part = ToUTF8(roots[i]);
-            found.push_back(i + 1 < roots.size() ? Lemma(part) : part);
+        for (const std::wstring &root : roots) {
+            found.push_back(ToUTF8(root));
         }
         if (found.empty()) {
             found.push_back(lemma);

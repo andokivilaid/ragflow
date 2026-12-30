@@ -43,6 +43,7 @@ Set these metadata fields **before** you parse the document. After a change, par
 | `insurer` | `LHV` |
 | `title` | `Kaskokindlustuse tingimused`. Without it, the file name is the title. |
 | `valid_from` | `2025-01-16` |
+| `valid_from_source` | `document`, `file_name` or `ekml`. With `ekml`, the chunk shows "(EKML)" after the date, because the insurer can have an earlier start date. |
 | `language` | `et`, `en` or `ru` (for the word before the date) |
 | `parts` | For a file with more than one set of conditions: `[{"title": "Kodu", "first_page": 1}, {"title": "Reis", "first_page": 9}]` |
 

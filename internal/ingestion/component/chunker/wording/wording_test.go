@@ -90,6 +90,13 @@ func TestChunkTextHasHeadingAndLeadIn(t *testing.T) {
 	}
 }
 
+func TestDateFromEKMLIsMarked(t *testing.T) {
+	record := Record{Title: "Paat", ValidFrom: "2025-01-16", Language: "et", FromEKML: true}
+	if got, want := ChunkText(Chunk{Body: "x"}, record), "Paat, alates 2025-01-16 (EKML)\n\nx"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
 func TestLeadInIsNotAChunkOfItsOwn(t *testing.T) {
 	var ids []string
 	for _, chunk := range chunksOf(DefaultOptions(), exclusions) {

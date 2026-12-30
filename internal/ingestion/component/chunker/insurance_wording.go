@@ -159,6 +159,7 @@ func wordingRecord(metadata map[string]any, name string) wording.Record {
 		Title:     metadataText(metadata["title"]),
 		Insurer:   metadataText(metadata["insurer"]),
 		ValidFrom: metadataText(metadata["valid_from"]),
+		FromEKML:  metadataText(metadata["valid_from_source"]) == "ekml",
 		Language:  metadataText(metadata["language"]),
 		Parts:     wordingParts(metadata["parts"]),
 	}

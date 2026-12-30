@@ -25,6 +25,10 @@ func TestInsuranceWordingRecord(t *testing.T) {
 			},
 			wording.Record{Title: "Paadikindlustus", Insurer: "Näidis", ValidFrom: "2025-01-16", Language: "en", Parts: parts},
 		},
+		"date from EKML": {
+			map[string]any{"valid_from": "2025-01-16", "valid_from_source": "ekml"},
+			wording.Record{Title: "Paat 2025", ValidFrom: "2025-01-16", FromEKML: true},
+		},
 		"parts as text": {
 			map[string]any{"parts": `[{"title":"Kodu","first_page":1},{"title":"Reis","first_page":5}]`},
 			wording.Record{Title: "Paat 2025", Parts: parts},

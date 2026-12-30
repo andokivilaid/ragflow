@@ -34,6 +34,9 @@ type Record struct {
 	Title     string
 	Insurer   string
 	ValidFrom string // 2025-01-16
+	// FromEKML tells that the date is the first day in the EKML service. The
+	// insurer can have an earlier start date.
+	FromEKML bool
 	Language  string // et, en or ru
 	// Parts are the sets of conditions in a file that has more than one.
 	Parts []Part
@@ -131,6 +134,9 @@ func place(path []string, page int, record Record) string {
 			word = from["et"]
 		}
 		label += ", " + word + " " + record.ValidFrom
+		if record.FromEKML {
+			label += " (EKML)"
+		}
 	}
 	return strings.Join(append([]string{label}, path...), " > ")
 }

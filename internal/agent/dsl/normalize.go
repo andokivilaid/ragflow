@@ -498,6 +498,9 @@ var componentNameToNodeTypeMap = map[string]string{
 	"Note":               "noteNode",
 	"Placeholder":        "placeholderNode",
 	"Code":               "toolNode",
+
+	// Chunk methods of our own, see internal/ingestion/component/chunker/custom.go.
+	"InsuranceWordingChunker": "chunkerNode",
 }
 
 func componentNameToNodeType(name string) string {

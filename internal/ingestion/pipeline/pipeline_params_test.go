@@ -1174,6 +1174,8 @@ var componentParamWhitelistExemptions = map[string]string{
 	"TableChunker":   "no user-editable params",
 	"Extractor":      "covered by the cpnID-prefixed dynamic whitelist",
 	"Compiler":       "covered by the cpnID-prefixed dynamic whitelist",
+
+	"InsuranceWordingChunker": "own chunker: the template has all its keys",
 }
 
 // TestBuiltinTemplateComponentsHaveWhitelistCoverage pins the component-name

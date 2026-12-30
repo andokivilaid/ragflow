@@ -947,6 +947,7 @@ Example: A 1 KB message with 1024-dim embedding uses ~9 KB. The 5 MB default lim
         one: 'One',
         audio: 'Audio',
         email: 'Email',
+        insurance_wording: 'Insurance conditions',
         tag: 'Tag',
       },
       save: 'Save',
@@ -4156,6 +4157,9 @@ This process aggregates variables from multiple branches into a single variable 
         'No additional configuration is required for this chunker.',
       tableChunkerDescription:
         'No additional configuration is required for this chunker.',
+      insuranceWordingChunker: 'Insurance Conditions Chunker',
+      insuranceWordingChunkerDescription:
+        'Makes one chunk for each clause of the insurance conditions in a PDF file, with the headings and the introduction of the clause.',
       pageChunkerDescription:
         'No additional configuration is required for this chunker.',
       extractor: 'Extractor',

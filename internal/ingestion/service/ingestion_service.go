@@ -30,6 +30,7 @@ import (
 	"ragflow/internal/dao"
 	"ragflow/internal/entity"
 	"ragflow/internal/ingestion"
+	"ragflow/internal/ingestion/component"
 	"ragflow/internal/ingestion/knowledge_compile"
 	pipelinepkg "ragflow/internal/ingestion/pipeline"
 	taskpkg "ragflow/internal/ingestion/task"
@@ -1346,7 +1347,7 @@ func (e *Ingestor) defaultRunDocumentTask(ctx context.Context, ingestionTask *en
 		pipelineID = parserID // builtin: parser_id acts as the logical pipeline identifier
 	}
 
-	docTaskCtx.Ctx = ctx
+	docTaskCtx.Ctx = component.WithDocumentMetadata(ctx, e.docState.docSvc.GetDocumentMetadataByID)
 	// The sink owns all document/ingestion_task_log/ingestion_task.component_total
 	// writes for this run; inject it into the executor so the pipeline reports
 	// progress to the service layer instead of touching the DAO directly.

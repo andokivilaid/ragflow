@@ -2516,6 +2516,7 @@ export const DataSourceFormDefaultValues = {
     source: DataSourceKey.RIIGI_TEATAJA,
     config: {
       document_types: ['law'],
+      laws_with_abbreviation: true,
       acts: [],
       upcoming: 'changes',
       // Acts that are not in force any more must leave the dataset.

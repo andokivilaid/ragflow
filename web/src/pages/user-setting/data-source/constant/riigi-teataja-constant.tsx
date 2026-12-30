@@ -35,6 +35,13 @@ export const riigiTeatajaConstant = (t: TFunction) => [
     tooltip: t('setting.riigiTeatajaDocumentTypesTip'),
   },
   {
+    label: t('setting.dataSourceFieldRiigiTeatajaLawsWithAbbreviation'),
+    name: 'config.laws_with_abbreviation',
+    type: FormFieldType.Checkbox,
+    required: false,
+    tooltip: t('setting.riigiTeatajaLawsWithAbbreviationTip'),
+  },
+  {
     label: t('setting.dataSourceFieldRiigiTeatajaActs'),
     name: 'config.acts',
     type: FormFieldType.Tag,

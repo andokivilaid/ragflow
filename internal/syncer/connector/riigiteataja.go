@@ -29,6 +29,7 @@ import (
 
 	"ragflow/internal/common"
 	"ragflow/internal/syncer/connector/riigiteataja"
+	"ragflow/internal/utility"
 )
 
 const (
@@ -74,6 +75,8 @@ func newRiigiTeatajaConnector(config map[string]any, fetch riigiteataja.Fetch) (
 		options: riigiteataja.ListOptions{
 			Only:     coerceDiscordStringList(config["acts"]),
 			Upcoming: cmp.Or(stringConfig(config["upcoming"]), riigiteataja.UpcomingChanges),
+
+			LawsWithAbbreviation: utility.ConfigBool(config, "laws_with_abbreviation"),
 		},
 		now: time.Now,
 	}
@@ -159,8 +162,7 @@ func (c *RiigiTeatajaConnector) list(ctx context.Context, date string) ([]riigiT
 		}
 	}
 	if len(items) == 0 {
-		return nil, fmt.Errorf("riigi teataja: no document has one of these abbreviations or group IDs: %s",
-			strings.Join(c.options.Only, ", "))
+		return nil, fmt.Errorf("riigi teataja: no document agrees with the settings (abbreviations or group IDs: %q)", c.options.Only)
 	}
 	slices.SortFunc(items, func(a, b riigiTeatajaItem) int { return strings.Compare(a.SourceID, b.SourceID) })
 	return items, nil

@@ -179,6 +179,7 @@ describe('Riigi Teataja data source', () => {
       source: 'riigi_teataja',
       config: {
         document_types: ['law'],
+        laws_with_abbreviation: true,
         acts: [],
         upcoming: 'changes',
         sync_deleted_files: true,

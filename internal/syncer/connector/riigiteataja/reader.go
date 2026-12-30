@@ -52,7 +52,7 @@ type documentType struct {
 }
 
 var documentTypes = map[string]documentType{
-	TypeLaw:               {reader: actReader("seadus")},
+	TypeLaw:               {reader: actReader(kindLaw)},
 	TypeRegulation:        {reader: actReader("määrus")}, // state and municipality
 	TypeOrder:             {reader: actReader("korraldus")},
 	TypeRiigikoguDecision: {reader: actReader("otsus")},
@@ -75,6 +75,9 @@ type Reader interface {
 type ListOptions struct {
 	// Only has abbreviations or group IDs. Empty: all documents.
 	Only []string
+	// LawsWithAbbreviation leaves out the laws without an official abbreviation. Most of
+	// them only approve a treaty. It has no effect on other types or if Only has a value.
+	LawsWithAbbreviation bool
 	// Upcoming tells what to read of the published editions that start after the date.
 	Upcoming string
 }
@@ -129,6 +132,9 @@ var Location = func() *time.Location {
 	return location
 }()
 
+// kindLaw is the value of "dokument" for laws in the act list.
+const kindLaw = "seadus"
+
 type acts struct {
 	client *Client
 	kind   string // the value of "dokument" in the act list
@@ -180,6 +186,12 @@ func (r *acts) List(ctx context.Context, date string, options ListOptions) ([]It
 				return strings.EqualFold(name, item.entry.Abbreviation) || name == strconv.FormatInt(item.entry.GroupID, 10)
 			})
 		})
+	} else if options.LawsWithAbbreviation && r.kind == kindLaw {
+		groups := map[int64]bool{} // an edition can have the abbreviation when another one does not
+		for _, item := range items {
+			groups[item.entry.GroupID] = groups[item.entry.GroupID] || strings.TrimSpace(item.entry.Abbreviation) != ""
+		}
+		items = slices.DeleteFunc(items, func(item Item) bool { return !groups[item.entry.GroupID] })
 	}
 	// The order must be stable, because a sync that stops continues after a source ID.
 	slices.SortFunc(items, func(a, b Item) int { return cmp.Compare(a.SourceID, b.SourceID) })

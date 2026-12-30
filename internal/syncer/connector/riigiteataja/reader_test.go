@@ -142,8 +142,15 @@ func TestListUpcoming(t *testing.T) {
 		{ListOptions{Upcoming: UpcomingFull}, []string{"act:1", "act:3", "edition:102", "edition:103", "edition:104", "edition:200"}},
 		{ListOptions{Upcoming: UpcomingChanges, Only: []string{"as"}}, []string{"act:1", "edition:102", "edition:103", "edition:104"}},
 		{ListOptions{Upcoming: UpcomingNone, Only: []string{"3"}}, []string{"act:3"}},
+		// The laws 4 and 5 have no abbreviation. The rule does not apply to "Only".
+		{ListOptions{Upcoming: UpcomingChanges, LawsWithAbbreviation: true}, []string{"act:1", "act:3", "edition:102", "edition:103", "edition:104", "edition:200"}},
+		{ListOptions{Upcoming: UpcomingNone, LawsWithAbbreviation: true, Only: []string{"4"}}, []string{"act:4"}},
 	} {
-		items, err := testReader(t, testService()).List(t.Context(), today, test.options)
+		service := testService()
+		if test.options.LawsWithAbbreviation {
+			service.editions = append(service.editions, edition{id: 400, group: 4, from: "2020-01-01"}, edition{id: 500, group: 5, from: "2027-03-01"})
+		}
+		items, err := testReader(t, service).List(t.Context(), today, test.options)
 		if err != nil {
 			t.Fatal(err)
 		}

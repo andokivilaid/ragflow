@@ -712,6 +712,7 @@ The Riigi Teataja data source reads Estonian legislation from the official gazet
 
 - **Name**: The name of this connection.
 - **Document types**: Laws (about 1,000), regulations (about 15,000, state and municipality), Government orders (about 4,800) and decisions of the Riigikogu (about 470). Court decisions are not available, because the `robots.txt` file of the site does not permit automatic reading.
+- **Only laws with an official abbreviation** (default): About 385 of 1,003 laws. The other laws are mostly short acts that approve a treaty. This has no effect on other document types, or if **Only these acts** has a value.
 - **Only these acts**: Optional abbreviations, such as `LKindlS`, or act group IDs. Leave it blank to read all acts.
 - **Upcoming versions**: Versions that are published but not in force.
   - *Only the changed sections* (default): the sections that differ from the version before. For a removed section, the document has a note.

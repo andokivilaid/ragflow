@@ -1646,6 +1646,8 @@ This auto-tagging feature enhances retrieval by adding another layer of domain-s
       dataSourceFieldMaydayLanguagesTip:
         'Optional. Comma-separated Mayday locales such as fr-fr or en-gb. Leave blank to sync every language that has published articles.',
       dataSourceFieldRiigiTeatajaDocumentTypes: 'Document types',
+      dataSourceFieldRiigiTeatajaLawsWithAbbreviation:
+        'Only laws with an official abbreviation',
       dataSourceFieldRiigiTeatajaActs: 'Only these acts',
       dataSourceFieldRiigiTeatajaUpcoming: 'Upcoming versions',
       riigiTeatajaLaw: 'Laws',
@@ -1944,6 +1946,8 @@ Example: Virtual Hosted Style`,
         'Read Estonian laws and other acts from Riigi Teataja, the official gazette. Use the built-in "Estonian law" chunk method for the dataset.',
       riigiTeatajaDocumentTypesTip:
         'The source reads all documents of these types that are in force. There are about 1,000 laws and 15,000 regulations. Court decisions are not available, because the site does not permit automatic reading.',
+      riigiTeatajaLawsWithAbbreviationTip:
+        'About 385 of 1,003 laws. The other laws are mostly short acts that approve a treaty. This has no effect on other document types, or if you fill in "Only these acts".',
       riigiTeatajaActsTip:
         'Optional. Abbreviations such as LKindlS, or act group IDs. Leave blank to read all acts.',
       riigiTeatajaUpcomingTip:

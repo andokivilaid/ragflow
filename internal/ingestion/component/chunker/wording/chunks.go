@@ -37,7 +37,7 @@ type Record struct {
 	// FromEKML tells that the date is the first day in the EKML service. The
 	// insurer can have an earlier start date.
 	FromEKML bool
-	Language  string // et, en or ru
+	Language string // et, en or ru
 	// Parts are the sets of conditions in a file that has more than one.
 	Parts []Part
 }
